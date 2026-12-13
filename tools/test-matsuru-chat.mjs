@@ -39,13 +39,28 @@ global.fetch = async (url, opts) => {
   if (url === "https://generativelanguage.googleapis.com/v1beta/models/test-model:generateContent") {
     assert.ok(opts.headers["x-goog-api-key"] === gemini);
     const body = JSON.parse(opts.body);
-    assert.match(body.system_instruction.parts[0].text, /マツルモビー/);
+    const persona = body.system_instruction.parts[0].text;
+    assert.match(persona, /マツルモビー/);
+    assert.match(persona, /人間が大好き.*もっと人間のことを知りたい/);
+    assert.match(persona, /「マツル」と呼ぶ.*推し活の最上位の行為/);
+    assert.match(persona, /自然な流れ.*自分からどちらも持ち出さない/);
     requests.push(body.contents);
-    return Response.json({candidates:[{content:{parts:[{text:"初当選おめでとう！"}]}}]});
+    const input = body.contents.at(-1).parts[0].text;
+    const text = input.includes("何を推して") ? "人間が大好き！もっと知りたいな。" :
+      input.includes("どういう意味") ? "マツルはわたしにとって最上位の推し活だよ。" : "初当選おめでとう！";
+    return Response.json({candidates:[{content:{parts:[{text}]}}]});
   }
   assert.ok(opts.headers.Authorization === "Bearer " + token);
   if (url.endsWith("/bot/info")) return Response.json({basicId:"@373otocc"});
-  if (url.endsWith("/message/validate/reply")) validated = true;
+  if (url.endsWith("/message/validate/reply")) {
+    const { messages, replyToken } = JSON.parse(opts.body);
+    assert.equal(replyToken, undefined);
+    assert.equal(messages.length, 3);
+    assert.match(messages[0].text, /人間/);
+    assert.match(messages[1].text, /マツル/);
+    assert.doesNotMatch(messages[2].text, /人間|マツル|最上位/);
+    validated = true;
+  }
   else {
     assert.equal(url, "https://api.line.me/v2/bot/message/reply");
     sent.push(JSON.parse(opts.body).messages[0].text);
@@ -64,18 +79,21 @@ await handler({method:"POST",body:raw,headers:{"x-line-signature":signature}},re
 assert.equal(res.code,401);
 await processEvents([]);
 assert.ok(validated && !sent.length);
+assert.deepEqual(requests.map(x=>x.length), [1,1,5]);
+requests.length = 0;
 await processEvents([{...event(a),type:"follow"},first,first,event(a,"初めて"),event(b,"こんにちは")]);
 assert.equal(sent.length,4);
 assert.match(sent[0], /マツルモビー.*AI/);
 assert.match(sent[0], /Safari/);
-assert.deepEqual(requests.map(x=>x.length),[1,1,3,1]);
+assert.doesNotMatch(sent[0], /人間|マツル(?!モビー)|最上位/);
+assert.deepEqual(requests.map(x=>x.length),[1,3,1]);
 assert.ok([...rows.keys()].every(k=>k.startsWith("matsuru:chat:") && !k.includes(a) && !k.includes(b)));
 await processEvents([event(a,"会話を忘れて"),event(a,"やっほー"),event(b,"消えたい")]);
 assert.equal(requests.at(-1).length,1);
 assert.match(sent.at(-1),/119/);
 limited = true;
 await processEvents([event(b,"もう一回"),{...event(a,"テスト"),source:{type:"group",userId:a}}]);
-assert.equal(requests.length,5);
+assert.equal(requests.length,4);
 assert.match(sent.at(-1),/明日/);
 assert.equal(sent.length,8);
 console.log("PASS Matsuru: separate signature and token, verification, greeting, Gemini, isolation, deduplication, reset, safety, limits");
