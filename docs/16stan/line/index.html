@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="referrer" content="no-referrer">
-<title>matsuru｜友だち追加の確認</title>
+<title>マツルモビー｜友だち追加の確認</title>
 <style>
 body{margin:0;min-height:100svh;display:grid;place-items:center;background:#fff5f8;color:#432939;font:16px/1.8 system-ui,sans-serif}
 main{width:min(84%,390px);text-align:center;padding:30px 0}
@@ -15,7 +15,8 @@ a,button{display:block;box-sizing:border-box;width:100%;padding:14px;margin:12px
 </head>
 <body>
 <main aria-live="polite">
-<small>matsuru ｜ 推し活モビー診断</small>
+<img src="/16stan/img/matsuru-mobby.jpg" alt="" width="92" height="92" style="display:block;border-radius:50%;margin:0 auto 12px">
+<small>マツルモビー ｜ 推し活モビー診断</small>
 <h1>友だち登録を確認しています</h1>
 <p>この画面で少しお待ちください。</p>
 <div id="actions"></div>
@@ -50,13 +51,13 @@ async function check(s) {
     try {
         const r = await call({ action: "confirm", s, accessToken: liff.getAccessToken() });
         if (r.ok) {
-            show("友だち登録を確認しました", "診断していたSafariやChromeのタブに戻ってください。\n診断結果が表示されます。");
+            show("友だち登録を確認しました", "診断していたSafariやChromeのタブに戻ってください。\n診断結果が自動で表示されるよ。");
             button("この画面を閉じる", () => liff.closeWindow());
         } else if (r.status === 403) {
-            show("友だち追加が必要です", "matsuruを友だち追加、またはブロック解除してください。");
+            show("友だち追加が必要です", "マツルモビーを友だち追加、またはブロック解除してください。");
             const fallback = () => {
                 show("追加後にこの画面へ戻ってください", "追加またはブロック解除後、「もう一度確認する」を押してください。");
-                button("matsuruを開く", "https://lin.ee/ODOKdtO");
+                button("マツルモビーを開く", "https://lin.ee/ODOKdtO");
                 button("もう一度確認する", () => check(s));
             };
             if (typeof liff.requestFriendship !== "function") return fallback();

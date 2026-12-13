@@ -121,6 +121,11 @@ export async function generateReply({ user, message, history }) {
 }
 
 export async function generateGeminiReply({ user, message, history }) {
+  return generateGeminiText({ system: buildSystemPrompt(user, message, history), message, history });
+}
+
+// Both LINE accounts share the server-side Gemini client, never the system prompt or the history.
+export async function generateGeminiText({ system, message, history, signal }) {
   const apiKey = String(process.env.GEMINI_API_KEY || "").trim();
   if (!apiKey) {
     throw new Error("GEMINI_API_KEY is not configured");
@@ -129,13 +134,14 @@ export async function generateGeminiReply({ user, message, history }) {
   const model = String(process.env.AI_MODEL || DEFAULT_GEMINI_MODEL).trim() || DEFAULT_GEMINI_MODEL;
   const response = await fetch(`${GEMINI_ENDPOINT}/${encodeURIComponent(model)}:generateContent`, {
     method: "POST",
+    signal,
     headers: {
       "Content-Type": "application/json",
       "x-goog-api-key": apiKey
     },
     body: JSON.stringify({
       system_instruction: {
-        parts: [{ text: buildSystemPrompt(user, message, history) }]
+        parts: [{ text: system }]
       },
       contents: historyToContents(history, message),
       generationConfig: {

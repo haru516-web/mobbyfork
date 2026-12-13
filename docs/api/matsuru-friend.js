@@ -1,24 +1,10 @@
 import { createHash, randomBytes } from "node:crypto";
+import { redis } from "./_matsuru-redis.js";
 
 const hash = value => createHash("sha256").update(value).digest("hex");
 const random = () => randomBytes(16).toString("hex");
 const valid = value => typeof value === "string" && /^[a-f0-9]{32}$/.test(value);
 const channel = "2013158623";
-
-async function redis(...command) {
-  const url = process.env.MATSURU_REDIS_REST_URL;
-  const token = process.env.MATSURU_REDIS_REST_TOKEN;
-  if (!url?.startsWith("https://") || !token) throw Error();
-  const r = await fetch(url, {
-    method: "POST", redirect: "error", signal: AbortSignal.timeout(5000),
-    headers: { Authorization: "Bearer " + token, "Content-Type": "application/json" },
-    body: JSON.stringify(command)
-  });
-  if (!r.ok) throw Error();
-  const data = await r.json();
-  if (data.error || !("result" in data)) throw Error();
-  return data.result;
-}
 
 async function friendship(accessToken) {
   if (!accessToken || typeof accessToken !== "string" || accessToken.length > 4096) return 401;

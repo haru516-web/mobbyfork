@@ -1438,7 +1438,7 @@
             if (!r.ok) throw Error();
             return r.json();
         }
-        // matsuru公式LINEの友だちかどうかを、LINEログイン（LIFF）で確認する
+        // マツルモビーの友だちかどうかを、LINEログイン（LIFF）で確認する
         const MATSURU_LIFF_ID = "2013158623-aJnEEXHN";
         const MATSURU_LIFF_ENDPOINT = "https://www.mobby.online/16stan/";
         let liffReady = null;
@@ -1531,11 +1531,11 @@
                 return;
             }
             document.getElementById("lineInstructions").textContent =
-                "matsuruの公式LINEを友だち追加してから、「結果を見る」を押してください。";
+                "マツルモビーをLINEで友だち追加してから、「結果を見る」を押してください。";
             link.href = "https://lin.ee/ODOKdtO";
             link.target = "_blank";
             link.rel = "noopener";
-            link.textContent = "matsuru公式LINEを友だち追加";
+            link.textContent = "マツルモビーを友だち追加";
             link.onclick = null;
             retry.textContent = "結果を見る";
             retry.onclick = async () => {
@@ -1837,7 +1837,7 @@
     <div class="panel fade-in" style="text-align:center;">
     <p class="kicker">あと少し！</p>
     <h2 class="big">結果を受け取る</h2>
-    <p class="text-body" style="margin-bottom:24px;">以下を入力すると結果が表示されます。</p>
+    <p class="text-body" style="margin-bottom:24px;">40問、答えてくれてありがとう！</p>
     <div style="max-width:360px;margin:0 auto;text-align:left;">
     <div style="font-size:12px;color:var(--text-sub);margin-bottom:6px;">ニックネーム（必須）</div>
     <input id="inName" placeholder="例）はるか" value="" style="width:100%;padding:12px 16px;border-radius:12px;border:1px solid var(--line);background:var(--surface2);color:var(--text-main);font-size:15px;margin-bottom:12px;font-family:var(--font-main);box-sizing:border-box;">
@@ -1850,7 +1850,11 @@
     <input id="inConsent" type="checkbox" ${state.consent ? "checked" : ""} style="margin-top:3px;">
     <span>入力した情報を改善のために保存することに同意します。</span>
     </label>
-    <p id="lineInstructions" style="font-size:12px;color:var(--text-sub);line-height:1.8;text-align:center;margin:0 0 12px;">結果を見るには、推し活アプリ「matsuru」の<br>公式LINEの友だち追加が必要です。<br>LINEで確認したら、この画面に戻ってください。</p>
+    <div style="display:flex;align-items:center;gap:10px;margin-bottom:10px;">
+      <img src="/16stan/img/matsuru-mobby.jpg" alt="" width="68" height="68" style="flex:none;border-radius:50%;background:white;">
+      <div style="font-size:14px;line-height:1.65;"><strong>マツルモビーだよ！</strong><br>推し活のこと、<span style="white-space:nowrap;">楽しく話そう！</span><br><span style="font-size:12px;color:var(--text-sub);">LINEで話せる推し活好きのAI</span></div>
+    </div>
+    <p id="lineInstructions" style="font-size:13px;color:var(--text-sub);line-height:1.7;text-align:center;margin:0 0 12px;">マツルモビーを友だち追加して、<br>確認が済んだらこの画面に戻ってね。<br>診断結果が自動で表示されるよ。</p>
     <a id="btnLineCheck" style="display:block;padding:14px;border-radius:999px;background:#06c755;color:#fff;font-size:15px;font-weight:700;text-align:center;text-decoration:none;">LINEで友だち追加して結果を見る</a>
     <div style="text-align:center;margin-top:14px;"><button type="button" id="btnResult" style="font-size:13px;">確認が済んだら結果を見る</button></div>
     </div><p id="gateError" style="color:var(--danger);font-size:13px;margin-top:12px;text-align:center;"></p>
