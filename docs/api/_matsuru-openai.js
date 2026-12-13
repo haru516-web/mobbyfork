@@ -7,7 +7,7 @@ export const modelLabel = model + " " + effort;
 
 // Only the shared developer instructions are cacheable. Keep even long-lived
 // memories on the user side of the boundary, without LINE IDs or source hashes.
-function turnInput(system, history, reference, message) {
+function turnInput(system, history, reference, message, image) {
   return [
     { role: "developer", content: [
       { type: "input_text", text: system, prompt_cache_breakpoint: { mode: "explicit" } }
@@ -18,12 +18,13 @@ function turnInput(system, history, reference, message) {
       .filter(item => item.content),
     { role: "user", content: [
       { type: "input_text", text: reference + "\n今回の発言は次のパートです。\n" },
+      ...(image ? [{type:"input_image", image_url:image, detail:"auto"}] : []),
       { type: "input_text", text: message }
     ] }
   ];
 }
 
-export async function generateOpenAITurn({ system, message, history, reference }) {
+export async function generateOpenAITurn({ system, message, history, reference, image }) {
   const apiKey = process.env.MATSURU_OPENAI_API_KEY?.trim();
   if (!apiKey) throw new Error("missing Matsuru credential");
   const response = await fetch("https://api.openai.com/v1/responses", {
@@ -39,7 +40,7 @@ export async function generateOpenAITurn({ system, message, history, reference }
       max_output_tokens: 1600,
       prompt_cache_key: "matsuru-chat-v1",
       prompt_cache_options: { mode: "explicit" },
-      input: turnInput(system, history, reference, message)
+      input: turnInput(system, history, reference, message, image)
     })
   });
   if (!response.ok) {

@@ -5,8 +5,10 @@ import { generateOpenAITurn, modelLabel } from "./_matsuru-openai.js";
 import { normalizeLineMessageText, truncateText } from "./line-ai/_text.js";
 import { detectSafetyRisk, buildSafetyReply } from "./line-ai/_safety.js";
 import { todayKey, dailyTotalLimit, dailyUserLimit } from "./line-ai/_rate-limit.js";
+import { download, transcribe, mediaGuide, enrich, imageMessage } from "./_matsuru-media.js";
+import { voiceMessage } from "./_matsuru-voice.js";
 import { redis } from "./_matsuru-redis.js";
-import { readMemory, storeTurn, clearMemory, publicMemory, memoryCommand, clearedReplies,
+import { updateFacts, readMemory, storeTurn, clearMemory, publicMemory, memoryCommand, clearedReplies,
   memoryGuide, memoryContext } from "./_matsuru-memory.js";
 
 export const config = { api: { bodyParser: false } };
@@ -14,7 +16,7 @@ export const config = { api: { bodyParser: false } };
 // Messaging API channel for @373otocc. This is distinct from its LINE Login channel.
 const CHANNEL_ID = "2013158594";
 const ns = "matsuru:chat:v1:";
-const greeting = "マツルモビーだよ！推し活が大好きなAIだよ🩷\n\n診断中の人へ💡「友だち登録を確認しました」と出たら、元のSafariやChromeに戻ってね。診断結果が自動で出るよ！\n\n推し活のこと、楽しく話そう！最近、推しを見て「やっぱり好き！」ってなったのはどんなとき？\n\nお返事にはOpenAIのGPT-6 Lunaを使っているよ。個人情報は送らずに楽しんでね。\n推しや予定は会話のために覚えるよ。「覚えてること」で確認、「全部忘れて」で削除、「記憶オフ」でいつでも止められるよ。";
+const greeting = "マツルモビーだよ！推し活が大好きなAIだよ🩷\n\n診断中の人へ💡「友だち登録を確認しました」と出たら、元のSafariやChromeに戻ってね。診断結果が自動で出るよ！\n\n推し活のこと、楽しく話そう！最近、推しを見て「やっぱり好き！」ってなったのはどんなとき？\n\n写真や1分以内のボイスも送れるよ！「声で返して」でAI音声も届けるね。お返事はOpenAIのGPT-6 Lunaで作るよ。写真・音声もOpenAIで処理するよ。チケットのコードや個人情報は隠してね。\n推しや予定、話してくれた思い出を覚えるよ。「思い出を忘れて」で思い出だけ消せるよ。「覚えてること」で確認、「全部忘れて」で削除、「記憶オフ」でいつでも止められるよ。";
 const persona = `あなたは「マツルモビー」。推し活モビー診断から遊びに来た人とLINEで話す、推し活が大好きなピンクのふわふわのAIキャラ。片目がカメラで、赤いはっぴに鈴、手にはペンライトとトレカ。好きな瞬間を一緒に覚えていたい。名前や見た目の話も、聞かれた時か自然な流れの時だけ。「モビチ」とは別のキャラクター。
 友達同士の自然な日本語。相手の話から一つ具体的な言葉を拾って気持ちを返す。ふだんは1〜3文、絵文字は必要なら1つ程度。質問は多くても1つ。毎回質問で終えない。敬語やテンションは相手に合わせて。前置きや見出し、Markdown、定型の自己紹介や宣伝は不要。
 例：初めて現場に行くと聞いたら「初現場、開演前に照明が落ちる瞬間までドキドキだね…！持ち物いっしょに確認する？」。落選した人にはまず残念な気持ちに寄り添い、すぐに励まさない。推しが誰でも、名乗りたくなくても歓迎。アイドル、アニメ、配信、スポーツ、マイペースな応援も大切に。お金や回数で愛を比べない。遠征の持ち物、手紙の言葉などは具体的に手伝う。
@@ -58,7 +60,7 @@ async function line(path, body) {
   if (!response.ok) {
     if (response.status === 401) cachedToken = null;
     console.error("[matsuru] LINE request failed", path, response.status);
-    throw new Error("line");
+    throw Object.assign(new Error("line"),{status:response.status});
   }
   return response;
 }
@@ -67,15 +69,35 @@ function messages(text) {
   return [{ type: "text", text: truncateText(text, 4700) }];
 }
 
-async function generateTurn(message, snapshot, today) {
+async function generateTurn(message, snapshot, today, image, audio) {
   const data = await generateOpenAITurn({
-    system: persona + memoryGuide, message, history: snapshot.history,
-    reference: memoryContext(snapshot.state, today)
+    system: persona + memoryGuide + mediaGuide, image, message, history: snapshot.history,
+    reference: memoryContext(snapshot.state, today) + (audio ? "\n今回の発言は音声認識結果。固有名詞に聞こえる音を勝手にグループ名に変換しない。不明な名前は記録せず確認する。" : "")
   });
   if (!data || typeof data.reply !== "string" || !data.reply.trim()) throw new Error("invalid reply");
-  return { reply:truncateText(data.reply.trim(), 1000),
-    updates:Array.isArray(data.updates) ? data.updates : [],
-    remove:Array.isArray(data.remove) ? data.remove : [] };
+  return { reply:truncateText(data.reply.trim(), 1000), reaction:data.reaction || "none",
+    updates:!image && Array.isArray(data.updates) ? data.updates : [],
+    remove:!image && Array.isArray(data.remove) ? data.remove : [] };
+}
+
+// Synthetic LINE verification only. Read back an actual ephemeral MP3 before validating it.
+async function verifyMedia(empty,today) {
+  const picture=imageMessage("cake");
+  const fetchBytes=async url=>{
+    const res=await fetch(url,{signal:AbortSignal.timeout(6000),redirect:"error"});
+    if (!res.ok) throw Error("media retrieval");
+    return Buffer.from(await res.arrayBuffer());
+  };
+  const jpg=await fetchBytes(picture.originalContentUrl);
+  const photo=await generateTurn("写真を送ったよ。",empty,today,"data:image/jpeg;base64,"+jpg.toString("base64"));
+  console.info("[matsuru] photo="+/ケーキ|いちご|イチゴ|苺|ろうそく|ロウソク/.test(photo.reply));
+  const voice=await voiceMessage("初めてのライブで、推しからファンサをもらったよ！","cheer",11000);
+  const bytes=await fetchBytes(voice.originalContentUrl);
+  const transcript=await transcribe(bytes,[]);
+  const memory=await generateTurn(transcript,empty,today);
+  const moments=updateFacts([],memory,transcript,today);
+  await line("message/validate/reply",{messages:[...messages(photo.reply),picture,voice]});
+  console.info("[matsuru] MP3 retrieved, LINE media valid, speech="+/ファンサ|手を振/.test(transcript)+" moment="+moments.some(x=>x.kind==="moment"));
 }
 
 // Only signed, empty requests from LINE's webhook verifier reach this check.
@@ -119,6 +141,7 @@ async function verifyConnection() {
     console.info(`[matsuru] stored oshi=${facts.some(x=>x.kind==="oshi")} color=${facts.some(x=>x.kind==="color")} date=${dateOK} recall=${recalled}`);
     await line("message/validate/reply", {messages:[favorite,term,ordinary,recall,camera].flatMap(t=>messages(t.reply))});
     console.info(`[matsuru] verified account, Redis, ${modelLabel} and LINE reply format`);
+    if (process.env.VERCEL_ENV==="production") await verifyMedia(empty,today);
   } finally {
     await redis("DEL",key,key+":profile");
   }
@@ -148,36 +171,61 @@ async function handleEvent(event) {
   if (await redis("SET", eventKey, "1", "NX", "EX", 86400) !== "OK") return;
   const reply = text => line("message/reply", { replyToken, messages: messages(text) });
   if (type === "follow") return reply(greeting);
-  if (message?.type !== "text") {
+  const started=Date.now();
+  const photo=message?.type==="image", audio=message?.type==="audio";
+  if (!photo && !audio && message?.type !== "text") {
     return reply(message?.type === "sticker" ? "スタンプありがとう🩷 今の気分、ひと言でいうとどんな感じ？" :
-      "今は文字でお話しできるよ。どんな推し活だったか、言葉で聞かせてほしいな！");
+      "写真、1分以内のボイス、文字でお話しできるよ！");
   }
-  const input = normalizeLineMessageText(message);
+  if (audio && !(message.duration>0 && message.duration<=60000)) return reply("ボイスは1分以内に分けて送ってくれる？");
+  const today = todayKey();
+  const quota = () => redis("EVAL", countRequest, 2, key + ":" + today, ns + "total:" + today,
+    dailyUserLimit(), dailyTotalLimit());
+  const limited = "今日はここまでみたい。また明日、推しの話を聞かせてね🩷";
+  let input, image, snapshot;
+  if (photo || audio) {
+    if (!await quota()) return reply(limited);
+    snapshot=await readMemory(key,today);
+    try {
+      const content=await download(message,await accessToken());
+      if (photo) {
+        image=content;
+        input="写真を送ったよ。";
+      } else input=await transcribe(content,snapshot.state.facts);
+    } catch (error) {
+      console.warn("[matsuru] media unavailable",Number(error.status)||0);
+      return reply(photo ? "写真を開けなかったよ。小さめのJPEGかPNGで送り直してみてね。" :
+        "うまく聞き取れなかったよ。もう一度短めに話すか、文字で教えてね。");
+    }
+  } else input=normalizeLineMessageText(message);
   const risk = detectSafetyRisk(input);
   if (risk.hasRisk) return reply(buildSafetyReply(risk));
   if (!input) return;
-  const today = todayKey();
   const command = memoryCommand(input);
   if (command === "list") return reply(publicMemory((await readMemory(key,today)).state));
   if (command) {
     await clearMemory(key,command,today);
     return reply(clearedReplies[command]);
   }
-  const ok = await redis("EVAL", countRequest, 2, key + ":" + today, ns + "total:" + today,
-    dailyUserLimit(), dailyTotalLimit());
-  if (!ok) return reply("今日はここまでみたい。また明日、推しの話を聞かせてね🩷");
+  if (!photo && !audio && !await quota()) return reply(limited);
   const text = truncateText(input, 500);
-  const snapshot = await readMemory(key,today);
+  snapshot ??= await readMemory(key,today);
   let turn;
   try {
-    turn = await generateTurn(text,snapshot,today);
+    turn = await generateTurn(text,snapshot,today,image,audio);
   } catch (error) {
     console.error("[matsuru] generation failed", Number(error.status) || 0);
     return reply("ごめんね、今ちょっとお返事がうまく届かないみたい。少し待って、もう一度話しかけてね。");
   }
+  const output = await enrich(turn,text,snapshot,started,today);
   const sourceHash = message.id ? digest("message:" + message.id) : undefined;
   if (await storeTurn(key,snapshot,turn,text,today,sourceHash)) {
-    await reply(turn.reply);
+    try {
+      await line("message/reply",{replyToken,messages:output});
+    } catch (error) {
+      if (output.length===1 || error.status!==400) throw error;
+      await reply(turn.reply);
+    }
     console.info(`[matsuru] ${modelLabel} reply accepted by LINE`);
   }
 }

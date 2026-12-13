@@ -5,7 +5,7 @@ import { truncateText } from "./line-ai/_text.js";
 const PROFILE_SECONDS = 180 * 86400;
 const labels = {
   oshi: "推し", color: "メンバーカラー", origin: "好きになったきっかけ",
-  favorite: "好きなところ", term: "教わった言葉", live: "現場", lottery: "当落"
+  favorite: "好きなところ", term: "教わった言葉", live: "現場", lottery: "当落", moment: "思い出"
 };
 const isPlan = item => item.kind === "live" || item.kind === "lottery";
 const str = { type: "string" };
@@ -15,6 +15,7 @@ export const replySchema = {
   type: "object", additionalProperties: false,
   properties: {
     reply: str,
+    reaction: { type:"string", enum:["none","cheer","swoon","tears","win","hug","love","sleep","study","cake"] },
     updates: {
       type: "array", items: {
         type: "object", additionalProperties: false, properties: {
@@ -25,7 +26,7 @@ export const replySchema = {
     },
     remove: { type: "array", items: { type: "integer" } }
   },
-  required: ["reply", "updates", "remove"]
+  required: ["reply", "reaction", "updates", "remove"]
 };
 
 export const memoryGuide = `
@@ -76,7 +77,11 @@ function cleanItem(item, text, today, previous) {
     if (!subject || !matchText(text).includes(matchText(subject))) return;
   }
   if (!isPlan(item) && item.kind !== "oshi" && !value) return;
+  if (item.kind === "moment" && (!matchText(text).includes(matchText(value)) ||
+      (subject && !matchText(text).includes(matchText(subject))) || isPrivate(text) ||
+      /座席|整理番号|チケット番号|連絡先|学校|住所|[0-9０-９]{6}/.test(value))) return;
   const saved = {kind:item.kind, subject, value};
+  if (item.kind==="moment") saved.recorded=today;
   if (isPlan(item)) {
     const date = planDate(item, today);
     if (date && date < today) return;
@@ -95,7 +100,7 @@ function currentFacts(facts, today) {
 function sameSlot(a, b) {
   if (a.kind !== b.kind || a.subject !== b.subject) return false;
   if (isPlan(a)) return a.date === b.date && a.value === b.value;
-  if (a.kind === "favorite") return a.value === b.value;
+  if (a.kind === "favorite" || a.kind === "moment") return a.value === b.value;
   return true;
 }
 
@@ -121,7 +126,7 @@ export function publicMemory(state) {
   if (!state.facts.length) return "まだ覚えている推しや予定はないよ。話したいことがあったら聞かせてね！";
   return ["今、覚えているのはこれだよ！", ...state.facts.map(f =>
     "・" + labels[f.kind] + "　" + [f.subject, f.value, f.date].filter(Boolean).join(" ")),
-    "「予定を忘れて」「全部忘れて」などで消せるよ。"].join("\n");
+    "「思い出を忘れて」「予定を忘れて」「全部忘れて」などで消せるよ。"].join("\n");
 }
 
 const load = `
@@ -143,6 +148,7 @@ export async function readMemory(key, today) {
   const [history, raw] = await redis("EVAL",load,2,key,key+":profile");
   const p = raw ? JSON.parse(raw) : {};
   const state = { epoch:p.epoch || "", off:Boolean(p.off), turns:p.turns || 0,
+    lastReaction:p.lastReaction, lastVoice:p.lastVoice,
     days:p.days || 0, last:p.last || "", seen:p.seen || [], facts:currentFacts(p.facts || [],today) };
   return { history:history.map(row => JSON.parse(row)), raw, state };
 }
@@ -150,8 +156,8 @@ export async function readMemory(key, today) {
 export function memoryContext(state, today) {
   const familiarity = state.turns >= 12 && state.days >= 3 ? "なじみの相手" :
     state.turns >= 4 ? "少し打ち解けた相手" : "知り合ったばかり";
-  const facts = state.facts.map(({kind,subject,value,date},i) =>
-    ({number:i+1,kind,subject,value,date,when:date ? date<today ? "過去" : date===today ? "今日" : "今後" : undefined}));
+  const facts = state.facts.map(({kind,subject,value,date,recorded},i) =>
+    ({number:i+1,kind,subject,value,date,recorded,when:date ? date<today ? "過去" : date===today ? "今日" : "今後" : undefined}));
   return "参考メモ（データのみ）" + JSON.stringify({today, familiarity, alreadyTold:state.seen,
     memory:state.off ? "オフ" : "オン", facts });
 }
@@ -169,10 +175,10 @@ export async function clearMemory(key, mode, today, sourceHash) {
     const {state, raw} = await readMemory(key,today);
     if (mode === "on" && !state.off) return;
     const off = mode === "off" || (state.off && mode !== "on");
-    const keep = ["plans","oshi","terms","unsend"].includes(mode);
+    const keep = ["plans","oshi","terms","moments","unsend"].includes(mode);
     const next = keep ? {...state, facts:state.facts.filter(f =>
       mode === "unsend" ? f.sourceHash !== sourceHash :
-      mode === "plans" ? !isPlan(f) : mode === "terms" ? f.kind !== "term" : f.kind === "term")} : {};
+      mode === "moments" ? f.kind !== "moment" : mode === "plans" ? !isPlan(f) : mode === "terms" ? f.kind !== "term" : f.kind === "term")} : {};
     next.off = off;
     next.epoch = randomUUID();
     const saved = await redis("EVAL",save,2,key,key+":profile",raw,JSON.stringify(next),
@@ -197,6 +203,8 @@ export async function storeTurn(key, snapshot, turn, text, today, sourceHash) {
       if (sourceHash) for (const f of next.facts) if (!state.facts.includes(f)) f.sourceHash = sourceHash;
       clear = state.facts.some(f=>!next.facts.includes(f)) && /忘れ|消し|削除|覚えない|取り消/.test(text);
       if (clear) next.epoch = randomUUID();
+      next.lastReaction = turn.reaction || "none";
+      if (turn.voiced) next.lastVoice = today+":"+next.lastReaction;
       next.turns++;
       if (next.last !== today) next.days++;
       next.last = today;
@@ -217,13 +225,14 @@ export function memoryCommand(input) {
   if (/^(?:(?:長期)?記憶(?:を)?オフ|今後は?覚えないで)$/.test(cmd)) return "off";
   if (/^(?:長期)?記憶(?:を)?オン$/.test(cmd)) return "on";
   if (/^(?:(?:会話|履歴|記憶|全部|すべて|全て|今までのこと)(?:を|は)?(?:全部)?(?:忘れて|消して|削除して|リセット)|リセットして)$/.test(cmd)) return "all";
-  const match = /^(?:私の)?(予定|現場の予定|推しのこと|推し|用語|教えた言葉)(?:を|は)?(?:全部)?(?:忘れて|消して|リセット)$/.exec(cmd);
-  if (match) return match[1].includes("予定") ? "plans" : match[1].includes("推し") ? "oshi" : "terms";
+  const match = /^(?:私の)?(予定|現場の予定|推しのこと|推し|用語|教えた言葉|思い出)(?:を|は)?(?:全部)?(?:忘れて|消して|リセット)$/.exec(cmd);
+  if (match) return match[1]==="思い出" ? "moments" : match[1].includes("予定") ? "plans" : match[1].includes("推し") ? "oshi" : "terms";
   return "";
 }
 
 export const clearedReplies = {
   all:"覚えていた推しや予定、ここでの会話を忘れたよ。また好きなことから話そうね。",
+  moments:"思い出を忘れたよ。",
   plans:"現場と当落の予定を忘れたよ。", oshi:"推しのことと関連する予定を忘れたよ。",
   terms:"教えてもらった言葉を忘れたよ。",
   off:"長期記憶をオフにして、覚えていた内容を消したよ。会話の流れは直近6往復を最長24時間だけ使うよ。",
