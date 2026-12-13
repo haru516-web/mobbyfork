@@ -1029,7 +1029,7 @@
     </style>
   <link rel="stylesheet" href="../assets/diagnosis-poster-promo.css?v=3">
   <link rel="stylesheet" href="/shared/no-scrollbar.css">
-  <link rel="stylesheet" href="renai-theme.css?v=1">
+  <link rel="stylesheet" href="/16stan/renai-theme.css?v=1">
 </head>
 
 <body>
@@ -1413,7 +1413,52 @@
             };
         }
         function saveState() { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); }
-        function resetState() { state.step = "intro"; state.page = 0; state.answers = {}; state.questionOrder = null; state.profile = { name: "", email: "", age: "" }; state.sentToSheet = false; saveState(); }
+        function resetState() { state.step = "intro"; state.page = 0; state.answers = {}; state.questionOrder = null; state.profile = { name: "", email: "", age: "" }; state.sentToSheet = false; state.consent = false; state.lineLoginPending = false; saveState(); }
+
+        // matsuru公式LINEの友だちかどうかを、LINEログイン（LIFF）で確認する
+        const MATSURU_LIFF_ID = "2013158623-aJnEEXHN";
+        const MATSURU_LIFF_ENDPOINT = "https://www.mobby.online/16stan/";
+        let liffReady = null;
+        function loadLiff() {
+            if (!liffReady) {
+                liffReady = new Promise((resolve, reject) => {
+                    if (window.liff) { resolve(); return; }
+                    const script = document.createElement("script");
+                    script.src = "https://static.line-scdn.net/liff/edge/2/sdk.js";
+                    script.onload = resolve;
+                    script.onerror = () => { script.remove(); reject(new Error("LIFF SDK load failed")); };
+                    document.head.appendChild(script);
+                }).then(() => window.liff.init({ liffId: MATSURU_LIFF_ID }))
+                    .catch((e) => { liffReady = null; throw e; });
+            }
+            return liffReady;
+        }
+        async function checkMatsuruFriend() {
+            await loadLiff();
+            if (!window.liff.isLoggedIn()) {
+                state.lineLoginPending = true; saveState();
+                window.liff.login({ redirectUri: MATSURU_LIFF_ENDPOINT });
+                return "redirect";
+            }
+            try {
+                const friendship = await window.liff.getFriendship();
+                return friendship.friendFlag ? "friend" : "notFriend";
+            } catch (e) {
+                window.liff.logout(); // 期限切れのログインは破棄して、次回ログインし直す
+                throw e;
+            }
+        }
+        // LINEログインから戻ってきたら、そのまま確認を続ける（ログインをやめた場合は入力画面のまま）
+        async function resumeAfterLineLogin() {
+            if (!state.lineLoginPending) return;
+            state.lineLoginPending = false; saveState();
+            try {
+                await loadLiff();
+                if (window.liff.isLoggedIn() && state.step === "gate") document.getElementById("btnResult").click();
+            } catch (e) { console.error("[Stan] LINE login resume error:", e); }
+        }
+        // ログイン画面から「戻る」で復帰した場合に、ボタンが押せないままにならないようにする
+        window.addEventListener("pageshow", (e) => { if (e.persisted && state.step === "gate") render(); });
         function computeResult() {
             const sums = { A: 0, B: 0, C: 0, D: 0 }, counts = { A: 0, B: 0, C: 0, D: 0 };
             QUESTIONS.forEach(q => { const v = state.answers[q.id]; if (v == null) return; let s = v; if (q.reverse) s = 8 - v; sums[q.axis] += s; counts[q.axis]++; });
@@ -1603,19 +1648,28 @@
     <div id="inAgeOptions" style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px;">
     ${ageOptionHtml}
     </div>
-    <div style="font-size:12px;color:var(--text-sub);margin-bottom:6px;">メールアドレス（必須）</div>
-    <input id="inEmail" type="email" placeholder="example@gmail.com" value="${state.profile.email}" style="width:100%;padding:12px 16px;border-radius:12px;border:1px solid var(--line);background:var(--surface2);color:var(--text-main);font-size:15px;margin-bottom:12px;font-family:var(--font-main);box-sizing:border-box;">
+    <div style="text-align:center;margin:8px 0 16px;">
+    <p style="font-size:12px;color:var(--text-sub);line-height:1.8;margin:0 0 10px;">結果を見るには、推し活アプリ「matsuru」の<br>公式LINEの友だち追加が必要です。<br>「結果を見る」を押すと、LINEログインで確認します。</p>
+    <a id="btnMatsuruLine" href="https://lin.ee/ODOKdtO" target="_blank" rel="noopener" style="display:block;padding:13px;border-radius:999px;background:#06c755;color:#fff;font-size:14px;font-weight:700;text-decoration:none;">matsuruを友だち追加する（必須）</a>
+    </div>
     <label style="display:flex;gap:10px;align-items:flex-start;font-size:12px;color:var(--text-sub);margin-bottom:20px;">
-    <input id="inConsent" type="checkbox" style="margin-top:3px;">
-    <span>入力した情報を連絡・改善のために保存することに同意します。</span>
+    <input id="inConsent" type="checkbox" ${state.consent ? "checked" : ""} style="margin-top:3px;">
+    <span>入力した情報を改善のために保存することに同意します。</span>
     </label>
     <button class="primary" id="btnResult" style="width:100%;font-size:16px;padding:14px;">結果を見る ✨</button>
     </div><p id="gateError" style="color:var(--danger);font-size:13px;margin-top:12px;text-align:center;"></p>
-    <div style="max-width:360px;margin:20px auto 0;padding-top:20px;border-top:1px solid var(--line);">
-    <p style="font-size:12px;color:var(--text-sub);line-height:1.8;margin:0 0 10px;">推し活アプリ「matsuru」の公式LINE<br>（追加しなくても結果は見られます）</p>
-    <a id="btnMatsuruLine" href="https://lin.ee/ODOKdtO" target="_blank" rel="noopener" style="display:block;padding:13px;border-radius:999px;background:#06c755;color:#fff;font-size:14px;font-weight:700;text-decoration:none;">matsuruを友だち追加する</a>
-    </div>
     </div>`;
+            // LINEアプリやログイン画面へ移動して戻るとページが再読み込みされることがあるので、入力内容を保存する
+            const saveGateInput = () => {
+                state.profile.name = document.getElementById("inName").value.trim();
+                state.profile.age = document.getElementById("inAge").value;
+                state.consent = document.getElementById("inConsent").checked;
+                saveState();
+            };
+            document.getElementById("btnMatsuruLine").addEventListener("click", () => {
+                saveGateInput();
+                document.getElementById("gateError").textContent = "";
+            });
             const ageEl = document.getElementById("inAge");
             const ageOptionEls = Array.from(document.querySelectorAll(".age-option[data-age]"));
             const refreshAgeView = () => {
@@ -1658,18 +1712,32 @@ const setGatePending = (pending) => {
 };
 gateSubmitButton.onclick = async () => {
                 if (gateSubmitButton.disabled) return;
-                const name = document.getElementById("inName").value.trim(); const email = document.getElementById("inEmail").value.trim(); const age = document.getElementById("inAge").value; const consent = document.getElementById("inConsent").checked; const err = document.getElementById("gateError");
+                const name = document.getElementById("inName").value.trim(); const age = document.getElementById("inAge").value; const consent = document.getElementById("inConsent").checked; const err = document.getElementById("gateError");
                 err.textContent = "";
                 if (!name) { err.textContent = "ニックネームを入力してください"; return; }
                 if (!age) { err.textContent = "年齢を選択してください"; return; }
-                if (!email || !email.includes("@")) { err.textContent = "メールアドレスを入力してください"; return; }
                 if (!consent) { err.textContent = "同意にチェックしてください"; return; }
                 setGatePending(true);
-state.profile = { name, email, age }; const { code, pcts } = computeResult(); const ch = CH[code]; state.step = "result";
+                saveGateInput();
+                let friendStatus;
+                try { friendStatus = await checkMatsuruFriend(); }
+                catch (e) {
+                    console.error("[Stan] LINE friend check error:", e);
+                    setGatePending(false);
+                    err.textContent = "LINEで確認できませんでした。時間をおいて、もう一度お試しください";
+                    return;
+                }
+                if (friendStatus === "redirect") return;
+                if (friendStatus !== "friend") {
+                    setGatePending(false);
+                    err.textContent = "友だち追加が確認できません。matsuruを追加してから、もう一度「結果を見る」を押してください";
+                    return;
+                }
+state.profile = { name, email: "", age }; const { code, pcts } = computeResult(); const ch = CH[code]; state.step = "result";
                 if (state.sentToSheet) { saveState(); render(); return; }
                 state.sentToSheet = true; saveState();
                 const roundedAxes = {};["A", "B", "C", "D"].forEach(k => { roundedAxes[k] = Math.round(pcts[k]); });
-                try { await submitLead({ name, email, age, type: code, source: "16stan" }); await submitDiagnosis({ name, email, age, type: code, axes: roundedAxes, answers: state.answers, source: "16stan", createdAt: new Date().toISOString(), diagnosis_type: ch ? (ch.displayName || ch.name) : code }); } catch (e) { console.error(e); } render();
+                try { await submitDiagnosis({ name, age,type: code, axes: roundedAxes, answers: state.answers, source: "16stan", createdAt: new Date().toISOString(), diagnosis_type: ch ? (ch.displayName || ch.name) : code }); } catch (e) { console.error(e); } render();
             };
         }
         function renderResult() {
@@ -1978,7 +2046,7 @@ state.profile = { name, email, age }; const { code, pcts } = computeResult(); co
             launcher.style.boxShadow = "0 12px 24px rgba(14,165,233,0.34)";
             document.body.appendChild(launcher);
         }
-        loadState(); render(); mountMyPageLauncher();
+        loadState(); render(); mountMyPageLauncher(); resumeAfterLineLogin();
     </script>
     <noscript>
         <div style="padding:40px 20px;max-width:800px;margin:0 auto;font-family:sans-serif;">
