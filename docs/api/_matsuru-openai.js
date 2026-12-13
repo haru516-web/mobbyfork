@@ -1,3 +1,4 @@
+import { blocked, providerError } from "./_matsuru-gemini.js";
 import { truncateText } from "./line-ai/_text.js";
 import { replySchema } from "./_matsuru-memory.js";
 
@@ -24,11 +25,11 @@ function turnInput(system, history, reference, message, image) {
   ];
 }
 
-export async function generateOpenAITurn({ system, message, history, reference, image }) {
+export async function generateOpenAITurn({ system, message, history, reference, image },timeout=14000) {
   const apiKey = process.env.MATSURU_OPENAI_API_KEY?.trim();
   if (!apiKey) throw new Error("missing Matsuru credential");
   const response = await fetch("https://api.openai.com/v1/responses", {
-    method: "POST", redirect: "error", signal: AbortSignal.timeout(18000),
+    method: "POST", redirect: "error", signal: AbortSignal.timeout(timeout),
     headers: { Authorization: "Bearer " + apiKey, "Content-Type": "application/json" },
     body: JSON.stringify({
       model, store: false,
@@ -44,10 +45,11 @@ export async function generateOpenAITurn({ system, message, history, reference, 
     })
   });
   if (!response.ok) {
-    throw Object.assign(new Error("OpenAI request failed"), { status: response.status });
+    return providerError(response);
   }
 
   const result = await response.json();
+  if (result.incomplete_details?.reason==="content_filter" || result.output?.some(item=>item.content?.some(p=>p.type==="refusal"))) throw blocked();
   if (result.status !== "completed") throw new Error("incomplete turn");
   const final = result.output?.findLast(item => item.type === "message" && item.role === "assistant" &&
     item.status === "completed" && item.phase !== "commentary");

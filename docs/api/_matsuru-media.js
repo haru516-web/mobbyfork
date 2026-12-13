@@ -1,4 +1,5 @@
 import { setTimeout as delay } from "node:timers/promises";
+import { withBackup, geminiTranscript, providerError } from "./_matsuru-gemini.js";
 import { voiceMessage } from "./_matsuru-voice.js";
 
 export const moods = "cheer swoon tears win hug love sleep study cake".split(" ");
@@ -34,7 +35,11 @@ export async function download(message, token) {
   throw Error();
 }
 
-export async function transcribe(bytes, facts) {
+export function transcribe(bytes, facts) {
+  return withBackup("transcript",()=>openAITranscript(bytes,facts),()=>geminiTranscript(bytes));
+}
+
+async function openAITranscript(bytes, facts) {
   const form=new FormData();
   const mp3=bytes.toString("ascii",0,3)==="ID3" || bytes[0]===255;
   form.append("file",new Blob([bytes],{type:mp3?"audio/mpeg":"audio/mp4"}),mp3?"voice.mp3":"voice.m4a");
@@ -44,10 +49,10 @@ export async function transcribe(bytes, facts) {
   for(const name of ["ライブ","推し活","初参戦","メンカラ","ファンサ","マツルモビー",...facts.filter(x=>x.kind==="oshi").slice(-5).map(x=>x.subject)])
     form.append("keywords[]",name);
   const r=await fetch("https://api.openai.com/v1/audio/transcriptions",{
-    method:"POST",redirect:"error",signal:AbortSignal.timeout(11500),
+    method:"POST",redirect:"error",signal:AbortSignal.timeout(8500),
     headers:{Authorization:"Bearer "+process.env.MATSURU_OPENAI_API_KEY.trim()},body:form
   });
-  if(!r.ok)throw Object.assign(Error(),{status:r.status});
+  if(!r.ok)return providerError(r);
   const text=(await r.json()).text?.trim();
   if(!text)throw Error();
   return text;

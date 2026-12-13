@@ -1,3 +1,4 @@
+import { withBackup, geminiSpeech, blocked } from "./_matsuru-gemini.js";
 import WebSocket from "ws";
 import { Mp3Encoder } from "@breezystack/lamejs";
 import { randomBytes } from "node:crypto";
@@ -13,12 +14,12 @@ export function speak(text, mood, timeout = 11000) {
     });
     const chunks = [];
     let size = 0, done = false;
-    const finish = ok => {
+    const finish = (ok, refused=false) => {
       if (done) return;
       done = true;
       clearTimeout(timer);
       socket.terminate();
-      if (!ok || size < 6000) return reject(new Error("voice unavailable"));
+      if (!ok || size < 6000) return reject(refused ? blocked() : new Error("voice unavailable"));
       resolve(Buffer.concat(chunks));
     };
     const timer = setTimeout(()=>finish(false), timeout);
@@ -39,8 +40,8 @@ export function speak(text, mood, timeout = 11000) {
           if (size > 48000*16) return finish(false);
           chunks.push(block);
         }
-        if (e.type === "error") finish(false);
-        if (e.type === "response.done") finish(e.response?.status === "completed");
+        if (e.type === "error") finish(false,/policy|safety|moderation|filter/.test(e.error?.code||""));
+        if (e.type === "response.done") finish(e.response?.status === "completed",/filter|safety|policy/.test(e.response?.status_details?.reason||""));
       } catch { finish(false); }
     });
   });
@@ -61,7 +62,9 @@ export function encodeVoice(pcm, bell) {
 }
 
 export async function voiceMessage(text, mood, timeout) {
-  const pcm = await speak(text,mood,timeout);
+  const deadline=Date.now()+timeout;
+  const pcm = await withBackup("voice",()=>speak(text,mood,Math.ceil(timeout*0.65)),
+    ()=>geminiSpeech(text,mood,deadline-Date.now()));
   const {mp3,duration} = encodeVoice(pcm,["win","love","cake","swoon"].includes(mood));
   const id = randomBytes(24).toString("hex");
   if (await redis("SET","matsuru:voice:"+id,mp3.toString("base64"),"EX",3600)!=="OK") throw Error();

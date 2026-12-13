@@ -137,6 +137,9 @@ assert.equal(res.code,401);
 delete process.env.MATSURU_OPENAI_API_KEY;
 process.env.GEMINI_API_KEY = randomUUID();
 await handler({method:"POST",body:raw,headers:{}},res);
+assert.equal(res.code,401);
+delete process.env.GEMINI_API_KEY;
+await handler({method:"POST",body:raw,headers:{}},res);
 assert.equal(res.code,503);
 process.env.MATSURU_OPENAI_API_KEY = openai;
 await processEvents([]);
@@ -148,7 +151,7 @@ assert.equal(sent.length,4);
 assert.match(sent[0], /マツルモビー.*AI/);
 assert.match(sent[0], /Safari/);
 assert.match(sent[0], /OpenAIのGPT-6 Luna/);
-assert.doesNotMatch(sent[0], /Gemini/);
+assert.match(sent[0], /使えないときはGoogleのGemini/);
 assert.deepEqual(requests[1].map(m=>m.role),["user","assistant","user"]);
 assert.equal(requests[1][1].content,"初当選おめでとう！");
 assert.doesNotMatch(sent[0], /人間|マツル(?!モビー)|最上位/);
@@ -184,3 +187,43 @@ for (const text of sent.slice(previous)) {
 }
 assert.deepEqual(requests.slice(-3).map(x=>x.length),[1,1,1]);
 console.log("PASS Matsuru: signed webhook, GPT-6 Luna low, greeting, history, isolation, reset, safety, limits and safe failures");
+
+// The same reply token and memory path are used regardless of provider.
+const originalFetch=global.fetch;
+const backupKey=randomUUID();
+process.env.GEMINI_API_KEY=backupKey;
+let alternateCalls=0, mode="ok";
+global.fetch=async(url,options)=>{
+  if(url.startsWith("https://generativelanguage.googleapis.com/")){
+    assert.equal(options.headers["x-goog-api-key"],backupKey);
+    assert.ok(!options.body.includes(openai));
+    alternateCalls++;
+    if(mode==="down")return new Response(null,{status:503});
+    const data=JSON.parse(options.body);
+    if(data.response_format?.type==="audio")return Response.json({steps:[{type:"model_output",content:[{type:"audio",data:Buffer.alloc(24000).toString("base64")}]}]});
+    const text=data.generationConfig.responseJsonSchema?JSON.stringify({reply:"代替返信",updates:[],remove:[],reaction:"none"}):"ライブ";
+    return Response.json({candidates:[{finishReason:"STOP",content:{parts:[{text}]}}]});
+  }
+  if(url.endsWith("/audio/transcriptions"))throw Error("network");
+  if(url.endsWith("/responses") && mode==="timeout")throw new DOMException("timeout","TimeoutError");
+  return originalFetch(url,options);
+};
+const failed=event(a,"失敗テスト");
+await processEvents([failed,failed,event(a,"途中テスト"),event(a,"拒否テスト"),event(a,"復旧")]);
+assert.equal(alternateCalls,2);
+assert.deepEqual(sent.slice(-4,-2),["代替返信","代替返信"]);
+assert.match(sent.at(-2),/もう一度/);
+assert.equal(sent.at(-1),"初当選おめでとう！");
+mode="timeout";
+await processEvents([event(a,"待ち時間")]);
+assert.equal(sent.at(-1),"代替返信");
+const {transcribe}=await import("../docs/api/_matsuru-media.js");
+assert.equal(await transcribe(Buffer.alloc(20),[]),"ライブ");
+delete process.env.MATSURU_OPENAI_API_KEY;
+await processEvents([event(a,"鍵なし")]);
+assert.equal(sent.at(-1),"代替返信");
+mode="down";
+await processEvents([event(a,"両方停止")]);
+assert.match(sent.at(-1),/もう一度/);
+assert.equal(alternateCalls,6);
+console.log("PASS failover, dedup, recovery, timeout, missing key, refusal and both providers down");
