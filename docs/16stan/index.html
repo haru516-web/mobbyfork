@@ -58,7 +58,7 @@
       ]
     }
     </script>
-    <link href="https://fonts.googleapis.com/css2?family=Yomogi&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Kiwi+Maru:wght@400;500&family=M+PLUS+Rounded+1c:wght@400;500;700;800&family=Yomogi&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="../shared/line-ai-mobby-cta.css">
     <script src="../shared/line-ai-mobby-cta.js"></script>
     <style>
@@ -1029,15 +1029,15 @@
     </style>
   <link rel="stylesheet" href="../assets/diagnosis-poster-promo.css?v=3">
   <link rel="stylesheet" href="/shared/no-scrollbar.css">
+  <link rel="stylesheet" href="renai-theme.css?v=1">
 </head>
 
 <body>
     <div class="wrap">
         <header>
             <div class="brand">
-                <a href="../index.html?skipSplash=1" style="text-decoration:none;">
-                    <button
-                        style="margin-right:6px;font-size:15px;padding:6px 18px;border-radius:20px;border:1px solid var(--line);background:var(--surface);color:var(--accent);cursor:pointer;">Home</button>
+                <a class="page-back" href="../index.html?skipSplash=1" aria-label="ホームに戻る">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>
                 </a>
                 <div class="logo"></div>
                 <div class="title" style="position: relative;">
@@ -1561,10 +1561,10 @@
         }
         function renderQuiz() {
             const order = state.questionOrder || getQuestionOrder(); const total = order.length; const start = state.page * PAGE_SIZE; const end = Math.min(start + PAGE_SIZE, total); const pct = Math.round(start / total * 100); const app = document.getElementById("app");
-            let html = `<div class="panel fade-in"><p class="kicker">質問に答えてください</p><div class="progress-wrap"><div class="progress-meta"><span>Question ${start + 1}-${end} / ${total}</span><span>${pct}%</span></div><div class="progress-track"><div class="progress-fill" style="width:${pct}%"></div></div></div>`;
+            let html = `<div class="panel quiz-panel fade-in"><p class="kicker">質問に答えてください</p><div class="progress-wrap"><div class="progress-meta"><span>Question ${start + 1}-${end} / ${total}</span><span>${pct}%</span></div><div class="progress-track"><div class="progress-fill" style="width:${pct}%"></div></div></div>`;
             for (let i = start; i < end; i++) {
                 const q = QUESTIONS[order[i]]; const sel = state.answers[q.id];
-                html += `<div class="qCard"><p class="qText">${i + 1}. ${q.text}</p><div class="likert7"><div class="likert-labels"><span class="left">そう思う</span><span class="right">そう思わない</span></div><div class="likert-buttons">`;
+                html += `<div class="qCard"><p class="qCount">Q${i + 1}</p><p class="qText">${q.text}</p><div class="likert7"><div class="likert-labels"><span class="left">そう思う</span><span class="right">そう思わない</span></div><div class="likert-buttons">`;
                 for (let v = 1; v <= 7; v++) {
                     const cls = v < 4 ? "left" : v === 4 ? "mid" : "right"; const ac = sel === v ? " selected" : "";
                     html += `<button class="likert-btn ${cls}${ac}" data-q="${q.id}" data-v="${v}" data-i="${v}"></button>`;
@@ -1611,6 +1611,10 @@
     </label>
     <button class="primary" id="btnResult" style="width:100%;font-size:16px;padding:14px;">結果を見る ✨</button>
     </div><p id="gateError" style="color:var(--danger);font-size:13px;margin-top:12px;text-align:center;"></p>
+    <div style="max-width:360px;margin:20px auto 0;padding-top:20px;border-top:1px solid var(--line);">
+    <p style="font-size:12px;color:var(--text-sub);line-height:1.8;margin:0 0 10px;">推し活アプリ「matsuru」の公式LINE<br>（追加しなくても結果は見られます）</p>
+    <a id="btnMatsuruLine" href="https://lin.ee/ODOKdtO" target="_blank" rel="noopener" style="display:block;padding:13px;border-radius:999px;background:#06c755;color:#fff;font-size:14px;font-weight:700;text-decoration:none;">matsuruを友だち追加する</a>
+    </div>
     </div>`;
             const ageEl = document.getElementById("inAge");
             const ageOptionEls = Array.from(document.querySelectorAll(".age-option[data-age]"));
