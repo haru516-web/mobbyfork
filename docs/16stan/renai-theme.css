@@ -1,0 +1,297 @@
+/* 恋愛モビー診断（16renai）とテイストを揃えるための上書きスタイル。index.html の <style> より後に読み込む。 */
+:root {
+  --font-main: "M PLUS Rounded 1c", "Zen Maru Gothic", "Hiragino Maru Gothic ProN", "Hiragino Sans", "Yu Gothic", sans-serif;
+  --font-display: "Yomogi", "Kiwi Maru", "M PLUS Rounded 1c", cursive;
+  --bg: #fffaf3;
+  --surface: #fffdf9;
+  --surface2: rgba(255, 255, 255, .72);
+  --text-main: #4e3d36;
+  --text-sub: #8d7a72;
+  --accent: #c85e9c;
+  --accent-soft: rgba(200, 94, 156, .12);
+  --accent2: #8b63d9;
+  --line: rgba(160, 120, 100, .18);
+  --shadow-sm: 0 10px 26px rgba(88, 63, 48, .11);
+  --shadow-lg: 0 18px 42px rgba(88, 63, 48, .14), inset 0 1px rgba(255, 255, 255, .88);
+  --radius: 22px;
+  --danger: #a34f62;
+  --card-bg: linear-gradient(135deg, rgba(255, 255, 255, .86), rgba(255, 255, 255, .5) 48%, rgba(255, 246, 238, .42));
+  --card-border: rgba(255, 255, 255, .82);
+  color-scheme: light;
+}
+
+html {
+  min-height: 100%;
+  background: #f8efe4;
+}
+
+body {
+  min-height: 100vh;
+  min-height: 100dvh;
+  background: linear-gradient(180deg, #fffaf3 0%, #f8efe4 100%);
+  font-family: var(--font-main);
+}
+
+input,
+button {
+  font-family: var(--font-main);
+}
+
+.wrap {
+  max-width: 700px;
+  padding: calc(env(safe-area-inset-top, 0px) + 12px) 16px 32px;
+}
+
+/* ヘッダー: 左上の戻る矢印と、下に並ぶタブ */
+header,
+header .brand {
+  align-items: center;
+}
+
+header {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 8px;
+  margin-bottom: 16px;
+}
+
+header .brand {
+  justify-content: space-between;
+}
+
+header .logo {
+  display: none;
+}
+
+.page-back {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  margin-left: -8px;
+  color: #251d1a;
+}
+
+.page-back svg {
+  width: 28px;
+  height: 28px;
+}
+
+.title h1 {
+  font-size: 12px;
+  color: var(--text-sub);
+}
+
+/* 「診断一覧」は右端にあるので、メニューは左向きに開く */
+#titleMenu {
+  left: auto !important;
+  right: 0;
+}
+
+header > div:last-child {
+  display: grid !important;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px !important;
+}
+
+header .nav,
+header > div:last-child > div {
+  display: contents !important;
+}
+
+header .nav a,
+header > div:last-child button {
+  display: grid;
+  place-items: center;
+  min-height: 34px;
+  padding: 4px !important;
+  border: 1px solid var(--card-border);
+  border-radius: 10px;
+  background: var(--card-bg) !important;
+  box-shadow: 0 8px 20px rgba(180, 101, 90, .14);
+  color: #2f2824 !important;
+  font-size: 11px !important;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+header .nav a.active {
+  color: var(--accent) !important;
+  border-color: rgba(200, 94, 156, .4);
+}
+
+header > div:last-child button.danger {
+  color: var(--danger) !important;
+}
+
+/* カード */
+.panel,
+.char-card,
+.qCard,
+.info-card {
+  border: 1px solid var(--card-border);
+  background: var(--card-bg);
+  box-shadow: var(--shadow-lg);
+}
+
+.panel {
+  border-radius: var(--radius);
+  margin-bottom: 14px;
+}
+
+.info-card {
+  border-radius: 18px;
+}
+
+.card-grid {
+  gap: 14px;
+  margin-top: 14px;
+}
+
+.char-card {
+  border-radius: 14px;
+  box-shadow: var(--shadow-sm);
+}
+
+.big,
+.info-card h3,
+.panel h3,
+.char-modal h2 {
+  font-family: var(--font-display);
+  font-weight: 700;
+  letter-spacing: 0;
+}
+
+.kicker {
+  letter-spacing: .14em;
+}
+
+.char-card-name {
+  color: var(--text-main);
+}
+
+.char-card-type {
+  background: none;
+  color: var(--accent);
+  font-family: var(--font-main);
+  font-weight: 800;
+}
+
+.result-hero {
+  margin-bottom: 14px;
+}
+
+/* ボタン */
+button {
+  border-radius: 12px;
+  background: var(--card-bg);
+  border-color: var(--card-border);
+  box-shadow: 0 8px 20px rgba(88, 63, 48, .1);
+}
+
+button:hover {
+  background: #fff;
+}
+
+button.primary,
+button.primary:hover {
+  border: 1px solid rgba(255, 255, 255, .48);
+  background: linear-gradient(135deg, rgba(210, 101, 96, .94), rgba(189, 85, 91, .88) 48%, rgba(255, 150, 134, .8));
+  box-shadow: 0 16px 34px rgba(180, 82, 82, .28), inset 0 1px rgba(255, 255, 255, .5);
+}
+
+/* 質問画面: 1問ごとにカードを分ける */
+.panel.quiz-panel {
+  padding: 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
+}
+
+.qCard,
+.qCard:last-child {
+  margin-bottom: 14px;
+  padding: 16px 12px;
+  border: 1px solid var(--card-border);
+  border-radius: 18px;
+}
+
+.qCount {
+  margin: 0 0 10px;
+  color: var(--text-sub);
+  font-size: 11px;
+}
+
+.qText {
+  font-size: 15px;
+  line-height: 1.7;
+}
+
+.likert-labels .left {
+  color: var(--accent);
+}
+
+.likert-labels .right {
+  color: var(--accent2);
+}
+
+.likert-btn {
+  background: transparent;
+  box-shadow: none;
+}
+
+.likert-btn:hover {
+  background: rgba(200, 94, 156, .1);
+}
+
+.likert-btn.left {
+  border-color: var(--accent);
+}
+
+.likert-btn.mid {
+  border-color: var(--accent) var(--accent2) var(--accent2) var(--accent);
+}
+
+.likert-btn.right {
+  border-color: var(--accent2);
+}
+
+.likert-btn.selected,
+.likert-btn.left.selected {
+  background: var(--accent);
+  border-color: var(--accent);
+  box-shadow: 0 0 0 5px rgba(200, 94, 156, .16);
+}
+
+.likert-btn.mid.selected {
+  background: linear-gradient(135deg, var(--accent), var(--accent2));
+}
+
+.likert-btn.right.selected {
+  background: var(--accent2);
+  border-color: var(--accent2);
+  box-shadow: 0 0 0 5px rgba(139, 99, 217, .16);
+}
+
+/* 暗い背景を前提にしていた部品 */
+.progress-track,
+.axis-track {
+  background: rgba(160, 120, 100, .16);
+}
+
+.axis-center {
+  background: rgba(160, 120, 100, .4);
+}
+
+.char-modal-overlay {
+  background: rgba(60, 42, 34, .45);
+}
+
+.char-modal-close {
+  background: rgba(160, 120, 100, .12);
+}
+
+.share-x {
+  background: #000;
+  color: #fff;
+}
