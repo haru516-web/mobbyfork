@@ -1416,8 +1416,10 @@
         function resetState() { state.step = "intro"; state.page = 0; state.answers = {}; state.questionOrder = null; state.profile = { name: "", email: "", age: "" }; state.sentToSheet = false; state.consent = false; state.lineLoginPending = false; state.useWebLogin = false; saveState(); }
 
         // matsuru公式LINEの友だちかどうかを、LINEログイン（LIFF）で確認する
-        const MATSURU_LIFF_ID = "2013158623-aJnEEXHN";
-        const MATSURU_LIFF_ENDPOINT = "https://www.mobby.online/16stan/";
+        // 確認用（GitHub Pages）は、戻り先が違うテスト用のLIFFアプリを使う
+        const IS_PAGES_PREVIEW = location.hostname.endsWith(".github.io");
+        const MATSURU_LIFF_ID = IS_PAGES_PREVIEW ? "2013158623-oPcQAlB4" : "2013158623-aJnEEXHN";
+        const MATSURU_LIFF_ENDPOINT = IS_PAGES_PREVIEW ? `${location.origin}/mobbyfork/16stan/` : "https://www.mobby.online/16stan/";
         let liffReady = null;
         function loadLiff() {
             if (!liffReady) {
