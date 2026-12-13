@@ -177,7 +177,7 @@ export async function clearMemory(key, mode, today, sourceHash) {
     const off = mode === "off" || (state.off && mode !== "on");
     const keep = ["plans","oshi","terms","moments","unsend"].includes(mode);
     const next = keep ? {...state, facts:state.facts.filter(f =>
-      mode === "unsend" ? f.sourceHash !== sourceHash :
+      mode === "unsend" ? !(Array.isArray(f.sourceHash) ? f.sourceHash.includes(sourceHash) : f.sourceHash === sourceHash) :
       mode === "moments" ? f.kind !== "moment" : mode === "plans" ? !isPlan(f) : mode === "terms" ? f.kind !== "term" : f.kind === "term")} : {};
     next.off = off;
     next.epoch = randomUUID();

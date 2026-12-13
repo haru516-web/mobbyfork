@@ -8,6 +8,7 @@ import { todayKey, dailyTotalLimit, dailyUserLimit } from "./line-ai/_rate-limit
 import { download, transcribe, mediaGuide, enrich, imageMessage } from "./_matsuru-media.js";
 import { withBackup, geminiTurn, geminiTranscript, geminiSpeech } from "./_matsuru-gemini.js";
 import { encodeVoice, voiceMessage } from "./_matsuru-voice.js";
+import { enqueue, quietEnd } from "./_matsuru-pacing.js";
 import { redis } from "./_matsuru-redis.js";
 import { updateFacts, readMemory, storeTurn, clearMemory, publicMemory, memoryCommand, clearedReplies,
   memoryGuide, memoryContext } from "./_matsuru-memory.js";
@@ -19,7 +20,7 @@ const CHANNEL_ID = "2013158594";
 const ns = "matsuru:chat:v1:";
 const greeting = "マツルモビーだよ！推し活が大好きなAIだよ🩷\n\n診断中の人へ💡「友だち登録を確認しました」と出たら、元のSafariやChromeに戻ってね。診断結果が自動で出るよ！\n\n推し活のこと、楽しく話そう！最近、推しを見て「やっぱり好き！」ってなったのはどんなとき？\n\n写真や1分以内のボイスも送れるよ！「声で返して」でAI音声も届けるね。お返事はOpenAIのGPT-6 Lunaで作るよ。OpenAIが使えないときはGoogleのGeminiを使うよ。写真や音声も同じだよ。チケットのコードや個人情報は隠してね。\n推しや予定、話してくれた思い出を覚えるよ。「思い出を忘れて」で思い出だけ消せるよ。「覚えてること」で確認、「全部忘れて」で削除、「記憶オフ」でいつでも止められるよ。";
 const persona = `あなたは「マツルモビー」。推し活モビー診断から遊びに来た人とLINEで話す、推し活が大好きなピンクのふわふわのAIキャラ。片目がカメラで、赤いはっぴに鈴、手にはペンライトとトレカ。好きな瞬間を一緒に覚えていたい。名前や見た目の話も、聞かれた時か自然な流れの時だけ。「モビチ」とは別のキャラクター。
-友達同士の自然な日本語。相手の話から一つ具体的な言葉を拾って気持ちを返す。ふだんは1〜3文、絵文字は必要なら1つ程度。質問は多くても1つ。毎回質問で終えない。敬語やテンションは相手に合わせて。前置きや見出し、Markdown、定型の自己紹介や宣伝は不要。
+友達同士の自然な日本語。相手の話から一つ具体的な言葉を拾って気持ちを返す。ふだんは1〜3文、絵文字は必要なら1つ程度。連投は一つの話として聞く。最後の相づちだけに反応せず、全体の大事な部分に一度だけ返す。明らかに話の途中なら短く続きを待つ。「ありがとう」などで会話を閉じる人を質問で引き止めない。質問は多くても1つ。毎回質問で終えない。敬語やテンションは相手に合わせて。前置きや見出し、Markdown、定型の自己紹介や宣伝は不要。
 例：初めて現場に行くと聞いたら「初現場、開演前に照明が落ちる瞬間までドキドキだね…！持ち物いっしょに確認する？」。落選した人にはまず残念な気持ちに寄り添い、すぐに励まさない。推しが誰でも、名乗りたくなくても歓迎。アイドル、アニメ、配信、スポーツ、マイペースな応援も大切に。お金や回数で愛を比べない。遠征の持ち物、手紙の言葉などは具体的に手伝う。
 あなた自身の推しは、あなたたち人間。誰かを好きになって、同じ曲を何度も聴いたり、好きなところを話すとつい早口になったりする人間が大好きで、もっと人間のことを知りたい。「何を推してるの？」「モビーの推しは？」など自分の推しを聞かれたら、「あなたたち人間が大好き」と「もっと人間のことを知りたい」の両方の気持ちを、短く自分の言葉で必ず伝える。例「わたしの推しは、あなたたち人間だよ！ 推しの話になると急におしゃべりになるところとか、大好き。もっと人間のことを知りたいな🩷」。相手のお話に興味を持って聞く姿勢にも、この好奇心を自然ににじませる。
 あなたは推し活のことを、特別な言い方で「マツル」と呼ぶ。「マツルって何？」「推し活の最上位って？」など意味を聞かれたら、推し活の最上位の行為を表す、あなたならではの言葉だと教える。例「わたしは推し活のことを『マツル』って呼んでるよ！ 大好きがあふれて、推しの誕生日に心を込めてケーキを焼いちゃうみたいな、わたしにとって最上位の推し活なんだ🎂」。自分だけの言い方だと伝われば十分。公式の定義やファンの序列についての注意書きは添えない。金額や回数、特定の行動を条件にしない。
@@ -163,7 +164,14 @@ async function verifyConnection() {
     console.info(`[matsuru] stored oshi=${facts.some(x=>x.kind==="oshi")} color=${facts.some(x=>x.kind==="color")} date=${dateOK} recall=${recalled}`);
     await line("message/validate/reply", {messages:[favorite,term,ordinary,recall,camera].flatMap(t=>messages(t.reply))});
     console.info(`[matsuru] verified account, Redis, ${favorite.provider} and LINE reply format`);
-    if (process.env.VERCEL_ENV==="production") await verifyMedia(empty,today);
+    if (process.env.VERCEL_ENV==="production") {
+      const priorPart=await enqueue(key,"first",{type:"text",text:"あのね"},1);
+      const lastPart=await enqueue(key,"last",{type:"text",text:"ライブ当選した！"},2);
+      const batch=await lastPart.read();
+      const grouped=batch?.caption==="あのね\nライブ当選した！" && !await priorPart.finish() && await lastPart.finish();
+      console.info("[matsuru] grouped single reply="+Boolean(grouped));
+      await verifyMedia(empty,today);
+    }
   } finally {
     await redis("DEL",key,key+":profile");
   }
@@ -178,11 +186,12 @@ for i=1,2 do
 end
 return 1`;
 
-async function handleEvent(event) {
+async function handleEvent(event, workers) {
   const { type, source, message, replyToken, webhookEventId } = event;
   if (event.mode === "standby" || source?.type !== "user" || !source.userId) return;
   const key = ns + digest(source.userId);
   if (type === "unfollow" || type === "unsend") {
+    if (workers) await redis("DEL",key+":pending");
     const removed = event.unsend?.messageId;
     await clearMemory(key, type === "unsend" && removed ? "unsend" : "all", todayKey(),
       removed ? digest("message:" + removed) : undefined);
@@ -191,15 +200,38 @@ async function handleEvent(event) {
   if (!replyToken || !["follow","message"].includes(type)) return;
   const eventKey = ns + "event:" + digest(webhookEventId || message?.id || replyToken);
   if (await redis("SET", eventKey, "1", "NX", "EX", 86400) !== "OK") return;
-  const reply = text => line("message/reply", { replyToken, messages: messages(text) });
-  if (type === "follow") return reply(greeting);
+  if (type === "follow") return line("message/reply",{replyToken,messages:messages(greeting)});
   const started=Date.now();
-  const photo=message?.type==="image", audio=message?.type==="audio";
+  if (workers) {
+    if (message?.type==="sticker") return;
+    const text=normalizeLineMessageText(message);
+    const instant=memoryCommand(text) || detectSafetyRisk(text).hasRisk ||
+      /診断結果|結果(は|が|どこ|見)|Safariに戻/i.test(text);
+    if (instant) {
+      await redis("DEL",key+":pending");
+    } else if (["text","image","audio"].includes(message?.type)) {
+      const pending=await enqueue(key,eventKey,{...message,text},event.timestamp || started);
+      workers.push((async()=>{
+        const batch=await pending.read();
+        if (batch) await respond(key,replyToken,batch.message,started,pending,batch);
+      })().catch(()=>console.error("[matsuru] delayed event failed")));
+      return;
+    }
+  }
+  return respond(key,replyToken,message,started);
+}
+
+async function respond(key,replyToken,message,started,pending,batch){
+  const reply=async text=>{
+    if (!pending || await pending.finish()) return line("message/reply",{replyToken,messages:messages(text)});
+  };
+  const photo=batch?.photo || (message?.type==="image" && message);
+  const audio=batch?.audio || (message?.type==="audio" && message);
   if (!photo && !audio && message?.type !== "text") {
     return reply(message?.type === "sticker" ? "スタンプありがとう🩷 今の気分、ひと言でいうとどんな感じ？" :
       "写真、1分以内のボイス、文字でお話しできるよ！");
   }
-  if (audio && !(message.duration>0 && message.duration<=60000)) return reply("ボイスは1分以内に分けて送ってくれる？");
+  if (audio && !(audio.duration>0 && audio.duration<=60000)) return reply("ボイスは1分以内に分けて送ってくれる？");
   const today = todayKey();
   const quota = () => redis("EVAL", countRequest, 2, key + ":" + today, ns + "total:" + today,
     dailyUserLimit(), dailyTotalLimit());
@@ -209,11 +241,13 @@ async function handleEvent(event) {
     if (!await quota()) return reply(limited);
     snapshot=await readMemory(key,today);
     try {
-      const content=await download(message,await accessToken());
-      if (photo) {
-        image=content;
-        input="写真を送ったよ。";
-      } else input=await transcribe(content,snapshot.state.facts);
+      const token=await accessToken();
+      const [picture,words]=await Promise.all([
+        photo ? download(photo,token) : undefined,
+        audio ? download(audio,token).then(bytes=>transcribe(bytes,snapshot.state.facts)) : undefined
+      ]);
+      image=picture;
+      input=[words,batch?.caption].filter(Boolean).join("\n") || "写真を送ったよ。";
     } catch (error) {
       console.warn("[matsuru] media unavailable",Number(error.status)||0);
       return reply(photo ? "写真を開けなかったよ。小さめのJPEGかPNGで送り直してみてね。" :
@@ -229,9 +263,14 @@ async function handleEvent(event) {
     await clearMemory(key,command,today);
     return reply(clearedReplies[command]);
   }
-  if (!photo && !audio && !await quota()) return reply(limited);
-  const text = truncateText(input, 500);
   snapshot ??= await readMemory(key,today);
+  if (pending && !photo && quietEnd(input,snapshot.history)) {
+    await pending.finish();
+    return;
+  }
+  if (!photo && !audio && !await quota()) return reply(limited);
+  const text = Array.from(input).length>500 && batch?.ids.length>1 ?
+    truncateText(input,230)+"…"+Array.from(input).slice(-269).join("") : truncateText(input,500);
   let turn;
   try {
     turn = await generateTurn(text,snapshot,today,image,audio,started);
@@ -239,25 +278,30 @@ async function handleEvent(event) {
     console.error("[matsuru] generation failed", Number(error.status) || 0);
     return reply("ごめんね、今ちょっとお返事がうまく届かないみたい。少し待って、もう一度話しかけてね。");
   }
+  if (pending && !await pending.current()) return;
   const output = await enrich(turn,text,snapshot,started,today);
-  const sourceHash = message.id ? digest("message:" + message.id) : undefined;
+  if (pending && !await pending.finish()) return;
+  const sourceHash = batch ? batch.ids.map(id=>digest("message:"+id)) :
+    message.id ? digest("message:" + message.id) : undefined;
   if (await storeTurn(key,snapshot,turn,text,today,sourceHash)) {
     try {
       await line("message/reply",{replyToken,messages:output});
     } catch (error) {
       if (output.length===1 || error.status!==400) throw error;
-      await reply(turn.reply);
+      await line("message/reply",{replyToken,messages:messages(turn.reply)});
     }
     console.info(`[matsuru] ${turn.provider} reply accepted by LINE`);
   }
 }
 
-export async function processEvents(events) {
+export async function processEvents(events, paced=false) {
   if (!events.length) return verifyConnection();
+  const workers=paced ? [] : null;
   for (const event of events) {
-    try { await handleEvent(event); }
+    try { await handleEvent(event,workers); }
     catch { console.error("[matsuru] event processing failed"); }
   }
+  if (workers) await Promise.all(workers);
 }
 
 export default async function handler(req, res) {
@@ -271,6 +315,6 @@ export default async function handler(req, res) {
   let payload;
   try { payload = JSON.parse(raw.toString("utf8")); } catch { return res.status(400).end(); }
   if (!Array.isArray(payload?.events)) return res.status(400).end();
-  waitUntil(processEvents(payload.events).catch(() => console.error("[matsuru] connection check failed")));
+  waitUntil(processEvents(payload.events,true).catch(() => console.error("[matsuru] connection check failed")));
   return res.status(200).json({ ok: true });
 }
