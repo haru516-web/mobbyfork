@@ -1413,7 +1413,7 @@
             };
         }
         function saveState() { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); }
-        function resetState() { state.step = "intro"; state.page = 0; state.answers = {}; state.questionOrder = null; state.profile = { name: "", email: "", age: "" }; state.sentToSheet = false; state.consent = false; state.lineLoginPending = false; saveState(); }
+        function resetState() { state.step = "intro"; state.page = 0; state.answers = {}; state.questionOrder = null; state.profile = { name: "", email: "", age: "" }; state.sentToSheet = false; state.consent = false; state.lineLoginPending = false; state.useWebLogin = false; saveState(); }
 
         // matsuru公式LINEの友だちかどうかを、LINEログイン（LIFF）で確認する
         const MATSURU_LIFF_ID = "2013158623-aJnEEXHN";
@@ -1636,7 +1636,7 @@
         // スマホのブラウザからは、回答を引き継いでLINEアプリ内で開き直す（ウェブのLINEログイン入力を省ける）
         function shouldOpenInLineApp() {
             const ua = navigator.userAgent || "";
-            return /iPhone|iPad|iPod|Android/i.test(ua) && !/\bLine\//i.test(ua);
+            return /iPhone|iPad|iPod|Android/i.test(ua) && !/\bLine\//i.test(ua) && !state.useWebLogin;
         }
         function renderOpenInLine() {
             const answers = QUESTIONS.map(q => state.answers[q.id]).join("");
@@ -1646,7 +1646,9 @@
     <h2 class="big">結果はLINEで受け取る</h2>
     <p class="text-body" style="margin-bottom:24px;">LINEアプリが開きます。<br>回答は引き継がれます。</p>
     <a id="btnOpenInLine" href="https://liff.line.me/${MATSURU_LIFF_ID}?a=${answers}" style="display:block;max-width:360px;margin:0 auto;padding:14px;border-radius:999px;background:#06c755;color:#fff;font-size:15px;font-weight:700;text-decoration:none;">LINEアプリで結果を見る</a>
+    <button type="button" id="btnWebLogin" style="margin-top:18px;font-size:12px;">開かない場合はこちら</button>
     </div>`;
+            document.getElementById("btnWebLogin").onclick = () => { state.useWebLogin = true; saveState(); render(); };
         }
         // LINEアプリで開き直したときに、引き継いだ回答を復元して入力画面を出す
         async function restoreFromLineLink() {
