@@ -3,14 +3,15 @@ import assert from "node:assert/strict";
 import { randomUUID, createHmac } from "node:crypto";
 import handler, { processEvents } from "../docs/api/matsuru-chat.js";
 
-const secret = randomUUID(), gemini = randomUUID(), token = randomUUID();
+const secret = randomUUID(), openai = randomUUID(), token = randomUUID();
 Object.assign(process.env, {
   MATSURU_LINE_CHANNEL_SECRET: secret,
   MATSURU_REDIS_REST_URL: "https://redis.invalid",
   MATSURU_REDIS_REST_TOKEN: randomUUID(),
-  GEMINI_API_KEY: gemini, AI_MODEL: "test-model", LINE_CHANNEL_SECRET: randomUUID(),
+  MATSURU_OPENAI_API_KEY: openai, LINE_CHANNEL_SECRET: randomUUID(),
   LINE_CHANNEL_ACCESS_TOKEN: randomUUID()
 });
+delete process.env.GEMINI_API_KEY;
 const rows = new Map(), sent = [], requests = [];
 let validated = false, limited = false;
 global.fetch = async (url, opts) => {
@@ -44,10 +45,22 @@ global.fetch = async (url, opts) => {
     assert.ok(opts.body.get("client_secret") === secret);
     return Response.json({access_token:token,expires_in:900});
   }
-  if (url === "https://generativelanguage.googleapis.com/v1beta/models/test-model:generateContent") {
-    assert.ok(opts.headers["x-goog-api-key"] === gemini);
+  if (url === "https://api.openai.com/v1/responses") {
+    assert.ok(opts.headers.Authorization === "Bearer " + openai);
+    assert.equal(opts.redirect, "error");
     const body = JSON.parse(opts.body);
-    const persona = body.system_instruction.parts[0].text;
+    assert.equal(body.model, "gpt-6-luna");
+    assert.deepEqual(body.reasoning, {effort:"low"});
+    assert.equal(body.text.verbosity, "low");
+    assert.equal(body.store, false);
+    assert.equal(body.max_output_tokens, 1600);
+    assert.equal(body.prompt_cache_options.mode, "explicit");
+    assert.equal(body.input[0].role, "developer");
+    const [developer] = body.input[0].content;
+    assert.deepEqual(developer.prompt_cache_breakpoint, {mode:"explicit"});
+    assert.doesNotMatch(JSON.stringify(body.input.slice(1)), /prompt_cache_breakpoint|sourceHash/);
+    assert.ok(![openai,secret,token,a,b].some(value => opts.body.includes(value)));
+    const persona = developer.text;
     assert.match(persona, /マツルモビー/);
     assert.match(persona, /人間が大好き.*もっと人間のことを知りたい/);
     assert.match(persona, /「マツル」と呼ぶ.*推し活の最上位の行為/);
@@ -55,10 +68,18 @@ global.fetch = async (url, opts) => {
     assert.match(persona,/片目のカメラ.*鈴.*ペンライト/);
     assert.match(persona,/一日だけ人間.*単推し/);
     assert.match(persona,/話題が変われば引っ張らない/);
-    assert.equal(body.generationConfig.responseMimeType, "application/json");
-    assert.ok(body.generationConfig.responseSchema.properties.updates);
-    requests.push(body.contents);
-    const parts = body.contents.at(-1).parts;
+    const format = body.text.format;
+    assert.equal(format.type, "json_schema");
+    assert.equal(format.strict, true);
+    for (const schema of [format.schema,format.schema.properties.updates.items]) {
+      assert.equal(schema.type, "object");
+      assert.equal(schema.additionalProperties, false);
+      assert.deepEqual([...schema.required].sort(), Object.keys(schema.properties).sort());
+    }
+    const chat = body.input.slice(1);
+    requests.push(chat);
+    assert.equal(chat.at(-1).role, "user");
+    const parts = chat.at(-1).content;
     const input = parts.at(-1).text;
     const ref = parts[0].text;
     const date = input.match(/20\d\d-\d\d-\d\d/)?.[0];
@@ -73,8 +94,16 @@ global.fetch = async (url, opts) => {
       {kind:"color",subject:"ソラネ",value:"水色",quote:"メンカラは水色"},
       {kind:"live",subject:"ソラネ",value:"ライブ",date,quote:date}
     ] : [];
-    const text = JSON.stringify({reply,updates,remove:[]});
-    return Response.json({candidates:[{content:{parts:[{text}]}}]});
+    if (input === "失敗テスト") return Response.json({error:{message:"private error"}},{status:429});
+    const text = JSON.stringify({reply,updates:updates.map(item=>({date:"",replaces:0,...item})),remove:[]});
+    const status = input === "途中テスト" ? "incomplete" : "completed";
+    return Response.json({status,output:[
+      {type:"reasoning"},
+      {type:"message",role:"assistant",status:"completed",phase:"commentary",
+        content:[{type:"output_text",text:"internal"}]},
+      {type:"message",role:"assistant",status,content: input === "拒否テスト" ?
+        [{type:"refusal",refusal:"private refusal"}] : [{type:"output_text",text}]}
+    ]});
   }
   assert.ok(opts.headers.Authorization === "Bearer " + token);
   if (url.endsWith("/bot/info")) return Response.json({basicId:"@373otocc"});
@@ -105,6 +134,11 @@ const raw = Buffer.from(JSON.stringify({events:[first]}));
 const signature = createHmac("sha256",process.env.LINE_CHANNEL_SECRET).update(raw).digest("base64");
 await handler({method:"POST",body:raw,headers:{"x-line-signature":signature}},res);
 assert.equal(res.code,401);
+delete process.env.MATSURU_OPENAI_API_KEY;
+process.env.GEMINI_API_KEY = randomUUID();
+await handler({method:"POST",body:raw,headers:{}},res);
+assert.equal(res.code,503);
+process.env.MATSURU_OPENAI_API_KEY = openai;
 await processEvents([]);
 assert.ok(validated && !sent.length);
 assert.deepEqual(requests.map(x=>x.length), [1,1,1,1,5,1]);
@@ -113,6 +147,10 @@ await processEvents([{...event(a),type:"follow"},first,first,event(a,"初めて"
 assert.equal(sent.length,4);
 assert.match(sent[0], /マツルモビー.*AI/);
 assert.match(sent[0], /Safari/);
+assert.match(sent[0], /OpenAIのGPT-6 Luna/);
+assert.doesNotMatch(sent[0], /Gemini/);
+assert.deepEqual(requests[1].map(m=>m.role),["user","assistant","user"]);
+assert.equal(requests[1][1].content,"初当選おめでとう！");
 assert.doesNotMatch(sent[0], /人間|マツル(?!モビー)|最上位/);
 assert.deepEqual(requests.map(x=>x.length),[1,3,1]);
 assert.ok([...rows.keys()].every(k=>k.startsWith("matsuru:chat:") && !k.includes(a) && !k.includes(b)));
@@ -137,4 +175,12 @@ await processEvents([event(a,"記憶オフ"),event(a,"私の推しはソラネ�
 assert.match(sent.at(-1),/オフ/);
 await processEvents([event(a,"記憶オン"),event(a,"覚えてること")]);
 assert.doesNotMatch(sent.at(-1),/ソラネ/);
-console.log("PASS Matsuru: separate signature and token, verification, greeting, Gemini, isolation, deduplication, reset, safety, limits");
+const previous = sent.length;
+await processEvents(["失敗テスト","途中テスト","拒否テスト"].map(text=>event(a,text)));
+assert.equal(sent.length,previous+3);
+for (const text of sent.slice(previous)) {
+  assert.match(text,/もう一度話しかけて/);
+  assert.doesNotMatch(text,/private|internal/);
+}
+assert.deepEqual(requests.slice(-3).map(x=>x.length),[1,1,1]);
+console.log("PASS Matsuru: signed webhook, GPT-6 Luna low, greeting, history, isolation, reset, safety, limits and safe failures");

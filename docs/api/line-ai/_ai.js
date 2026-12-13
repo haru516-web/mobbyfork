@@ -124,7 +124,7 @@ export async function generateGeminiReply({ user, message, history }) {
   return generateGeminiText({ system: buildSystemPrompt(user, message, history), message, history });
 }
 
-// Both LINE accounts share the server-side Gemini client, never the system prompt or the history.
+// Gemini client for LINE AI. Matsuru uses a separate provider and credentials.
 export async function generateGeminiText({ system, message, history, signal, responseSchema, reference }) {
   const apiKey = String(process.env.GEMINI_API_KEY || "").trim();
   if (!apiKey) {
