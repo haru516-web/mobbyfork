@@ -2078,7 +2078,7 @@ state.profile = { name, email: "", age }; const { code, pcts } = computeResult()
             launcher.style.boxShadow = "0 12px 24px rgba(14,165,233,0.34)";
             document.body.appendChild(launcher);
         }
-        loadState(); render(); mountMyPageLauncher(); restoreFromLineLink(); resumeAfterLineLogin();
+        loadState(); if (!state.lineLoginPending) state.useWebLogin = false; render(); mountMyPageLauncher(); restoreFromLineLink(); resumeAfterLineLogin();
     </script>
     <noscript>
         <div style="padding:40px 20px;max-width:800px;margin:0 auto;font-family:sans-serif;">
