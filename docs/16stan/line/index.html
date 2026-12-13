@@ -73,7 +73,8 @@ async function check(s) {
 async function start() {
     const r = await call({ action: "config" });
     if (!r.ok) return failed();
-    const { liffId } = await r.json();
+    const { liffId, mode } = await r.json();
+    if (mode === "line") return show("診断画面に戻ってください", "元の画面を再読み込みし、LINEで結果をご確認ください。");
     await liff.init({ liffId });
     const params = new URLSearchParams(location.search);
     const s = params.get("s");

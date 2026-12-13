@@ -64,6 +64,13 @@ export default async function handler(req, res) {
   const { action, s, accessToken } = req.body || {};
   const preview = process.env.VERCEL_ENV !== "production";
   const liffId = process.env.MATSURU_LIFF_ID;
+  // #76 uses the original LIFF endpoint. Never downgrade on Redis/LINE errors.
+  if (!liffId || !process.env.MATSURU_REDIS_REST_URL || !process.env.MATSURU_REDIS_REST_TOKEN) {
+    if (!preview && (action === "config" || action === "start")) {
+      return reply(200, { mode: "line", liffId: "2013158623-aJnEEXHN" });
+    }
+    return reply(503);
+  }
   if (!/^2013158623-[a-zA-Z0-9]+$/.test(liffId) ||
       (preview && liffId === "2013158623-aJnEEXHN") ||
       (!preview && liffId === "2013158623-oPcQAlB4")) return reply(503);

@@ -38,6 +38,24 @@ async function invoke(body, cookies = {}) {
     });
     return response;
 }
+const serverKeys = ["MATSURU_LIFF_ID", "MATSURU_REDIS_REST_URL", "MATSURU_REDIS_REST_TOKEN"];
+const cfg = {action:"config"};
+for (const key of serverKeys) {
+    const value = process.env[key];
+    delete process.env[key];
+    assert.equal((await invoke(cfg)).status,503);
+    process.env.VERCEL_ENV = "production";
+    for (const action of ["config", "start"]) {
+        assert.deepEqual((await invoke({action})).json, {ok:true, mode:"line", liffId:"2013158623-aJnEEXHN"});
+    }
+    assert.equal((await invoke({action:"redeem"})).status,503);
+    process.env[key] = value;
+    assert.equal((await invoke(cfg)).status,503); // Test LIFF ID is not valid in production.
+    process.env.MATSURU_LIFF_ID = "2013158623-aJnEEXHN";
+    assert.deepEqual((await invoke(cfg)).json, {ok:true, liffId:process.env.MATSURU_LIFF_ID});
+    process.env.MATSURU_LIFF_ID = liffId;
+    process.env.VERCEL_ENV = "preview";
+}
 const init = await invoke({action:"start"});
 assert.equal(init.status,200);
 const {s} = init.json;
@@ -72,16 +90,19 @@ async function browserCheck() {
     const base = "https://" + host + "/16stan/";
     let submissions = 0;
     const errors = [];
-    async function page() {
-        const p = await browser.newPage({viewport:{width:390,height:844},isMobile:true});
+    async function page(userAgent) {
+        const p = await browser.newPage({viewport:{width:390,height:844},isMobile:true,userAgent});
         p.on("pageerror", e => errors.push(e.name));
         await p.route("**/*", async route => {
             const req = route.request(), url = new URL(req.url());
-            if (url.host === host && ["/16stan/","/16stan/line/"].includes(url.pathname)) {
+            if ([host,"www.mobby.online"].includes(url.host) && ["/16stan/","/16stan/line/"].includes(url.pathname)) {
                 const body = readFileSync(new URL("../docs" + url.pathname + "index.html",import.meta.url),"utf8");
                 return route.fulfill({contentType:"text/html",body});
             }
-            if (url.pathname === "/api/diagnosis") submissions++;
+            if (url.pathname === "/api/diagnosis") {
+                submissions++;
+                return route.fulfill({json:{ok:true}});
+            }
             if (url.pathname === "/api/matsuru-friend") {
                 const jar = Object.fromEntries((await p.context().cookies(base)).map(c=>[c.name,c.value]));
                 return route.fulfill(await invoke(req.postDataJSON(),jar));
@@ -138,5 +159,49 @@ async function browserCheck() {
         assert.equal(submissions,0);
         assert.deepEqual(errors,[]);
         console.log("PASS mocked browser: 40 answers, LIFF redirect, consent, delayed confirmation, reload, preview isolation");
+        // All network requests stay intercepted, including the production hostname.
+        process.env.VERCEL_ENV = "production";
+        delete process.env.MATSURU_REDIS_REST_TOKEN;
+        const prod = "https://www.mobby.online/16stan/";
+        const phone = await page("iPhone Mobile Safari");
+        await phone.goto(prod,{waitUntil:"domcontentloaded"});
+        await phone.evaluate(() => {
+            document.querySelector("#btnStart").click();
+            for(let i=0;i<8;i++) {
+                document.querySelectorAll('[data-v="2"]').forEach(x=>x.click());
+                document.querySelector("#btnNext,#btnFinish").click();
+            }
+        });
+        const fallback = new URL(await phone.getAttribute("#btnOpenInLine","href",{timeout:5000}));
+        assert.equal(fallback.origin, "https://liff.line.me");
+        assert.equal(fallback.pathname, "/2013158623-aJnEEXHN");
+        assert.equal(fallback.search, "?a=" + "2".repeat(40));
+        const viewer = await page("iPhone Line/15.1");
+        viewer.setDefaultTimeout(5000);
+        await viewer.addInitScript(() => {
+            window.liff = {
+                init: async()=>{}, isLoggedIn:()=>true,
+                getFriendship:async()=>({friendFlag:!!window.testFriend})
+            };
+        });
+        await viewer.goto(prod+fallback.search,{waitUntil:"domcontentloaded"});
+        await viewer.waitForSelector("#btnLineCheck[href]");
+        assert.equal(await viewer.evaluate(()=>location.search),"");
+        assert.equal(await viewer.evaluate(()=>Object.keys(state.answers).length),40);
+        await viewer.fill("#inName","sample");
+        await viewer.locator(".age-option").first().click();
+        await viewer.click("#btnResult");
+        await viewer.getByText("同意にチェックしてください").waitFor();
+        await viewer.check("#inConsent");
+        await viewer.click("#btnResult");
+        await viewer.getByText(/友だち追加が確認できません/).waitFor();
+        assert.equal(submissions,0);
+        await viewer.evaluate(()=>window.testFriend=true);
+        await viewer.click("#btnResult");
+        await viewer.waitForFunction(()=>state.step==="result");
+        await viewer.waitForFunction(()=>state.sentToSheet);
+        assert.equal(submissions,1);
+        assert.deepEqual(errors,[]);
+        console.log("PASS mocked production fallback: mobile URL, 40 answers, consent, friend check and result");
     } finally { await browser.close(); }
 }
