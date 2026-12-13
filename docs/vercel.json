@@ -20,6 +20,7 @@
     { "source": "/mobby_yellow.webp", "destination": "/img/mobby/mobby_yellow.webp" },
     { "source": "/mobby_purple2.webp", "destination": "/img/mobby/mobby_purple2.webp" },
     { "source": "/mobby_blue2.webp", "destination": "/img/mobby/mobby_blue2.webp" },
+    { "source": "/16stan/line/", "destination": "/16stan/line/index.html" },
     { "source": "/16school/((?!api|.*\\..*).*)", "destination": "/16school/index.html" },
     { "source": "/((?!api|.*\\..*).*)", "destination": "/index.html" }
   ],

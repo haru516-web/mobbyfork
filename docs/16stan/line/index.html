@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>matsuru｜友だち追加の確認</title>
+<style>
+body{margin:0;min-height:100svh;display:grid;place-items:center;background:#fff5f8;color:#432939;font:16px/1.8 system-ui,sans-serif}
+main{width:min(84%,390px);text-align:center;padding:30px 0}
+small{font-weight:bold;letter-spacing:.12em;color:#b14568}
+h1{font-size:22px}p{white-space:pre-line}
+a,button{display:block;box-sizing:border-box;width:100%;padding:14px;margin:12px 0;font:inherit;font-weight:bold;border:0;border-radius:16px;background:#087d43;color:white;text-decoration:none}
+</style>
+</head>
+<body>
+<main aria-live="polite">
+<small>matsuru ｜ 推し活モビー診断</small>
+<h1>友だち登録を確認しています</h1>
+<p>この画面で少しお待ちください。</p>
+<div id="actions"></div>
+</main>
+<script src="https://static.line-scdn.net/liff/edge/2/sdk.js"></script>
+<script>
+const actions = document.querySelector("#actions");
+function show(title, text) {
+    document.querySelector("h1").textContent = title;
+    document.querySelector("p").textContent = text;
+    actions.replaceChildren();
+}
+function button(label, target) {
+    const el = document.createElement(typeof target === "string" ? "a" : "button");
+    el.textContent = label;
+    if (typeof target === "string") el.href = target;
+    else el.onclick = target;
+    actions.append(el);
+}
+function call(body) {
+    return fetch("/api/matsuru-friend", {
+        method: "POST", referrerPolicy: "no-referrer", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(body)
+    });
+}
+function failed() {
+    show("確認できませんでした", "通信状況を確かめてから、もう一度お試しください。");
+    button("再読み込み", () => location.reload());
+}
+async function check(s) {
+    show("確認しています", "完了するまで画面を閉じずにお待ちください。");
+    try {
+        const r = await call({ action: "confirm", s, accessToken: liff.getAccessToken() });
+        if (r.ok) {
+            show("友だち登録を確認しました", "診断していたSafariやChromeのタブに戻ってください。\n診断結果が表示されます。");
+            button("この画面を閉じる", () => liff.closeWindow());
+        } else if (r.status === 403) {
+            show("友だち追加が必要です", "matsuruを友だち追加、またはブロック解除してください。");
+            const fallback = () => {
+                show("追加後にこの画面へ戻ってください", "追加またはブロック解除後、「もう一度確認する」を押してください。");
+                button("matsuruを開く", "https://lin.ee/ODOKdtO");
+                button("もう一度確認する", () => check(s));
+            };
+            if (typeof liff.requestFriendship !== "function") return fallback();
+            button("友だち追加・ブロック解除", async () => {
+                try { await liff.requestFriendship(); await check(s); }
+                catch { fallback(); }
+            });
+            button("もう一度確認する", () => check(s));
+        } else if ([401,410].includes(r.status)) {
+            show("確認をやり直してください", "元の診断画面に戻り、LINEを開き直してください。");
+        } else failed();
+    } catch { failed(); }
+}
+async function start() {
+    const r = await call({ action: "config" });
+    if (!r.ok) return failed();
+    const { liffId } = await r.json();
+    await liff.init({ liffId });
+    const params = new URLSearchParams(location.search);
+    const s = params.get("s");
+    if (!/^[a-f0-9]{32}$/.test(s)) {
+        if (params.has("liff.state")) { setTimeout(failed, 15000); return; }
+        return show("確認用リンクが無効です", "元の診断画面からLINEを開き直してください。");
+    }
+    if (!liff.isInClient() || !liff.isLoggedIn()) {
+        show("LINEアプリを開いてください", "アプリが開かない場合は、下のリンクを長押しして「LINEで開く」を選んでください。");
+        button("LINEで開き直す", "https://liff.line.me/" + liffId + "?s=" + s);
+        button("診断画面に戻る", "/16stan/");
+        return;
+    }
+    await check(s);
+}
+const timer = setTimeout(failed, 25000);
+start().catch(failed).finally(() => clearTimeout(timer));
+</script>
+</body>
+</html>

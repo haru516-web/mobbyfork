@@ -1400,9 +1400,13 @@
         }
         function loadState() {
             try {
-                const s = localStorage.getItem(STORAGE_KEY);
+                const s = sessionStorage.getItem(STORAGE_KEY) || localStorage.getItem(STORAGE_KEY);
                 if (s) {
                     const p = JSON.parse(s);
+                    if (!sessionStorage.getItem(STORAGE_KEY)) {
+                        p.lineSession = ""; p.awaitingLine = false; p.consent = false;
+                        if (p.step === "result") p.step = "gate";
+                    }
                     Object.assign(state, p);
                 }
             } catch (e) { }
@@ -1412,53 +1416,126 @@
                 age: normalizeAgeValue(state.profile?.age || "")
             };
         }
-        function saveState() { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); }
-        function resetState() { state.step = "intro"; state.page = 0; state.answers = {}; state.questionOrder = null; state.profile = { name: "", email: "", age: "" }; state.sentToSheet = false; state.consent = false; state.lineLoginPending = false; state.useWebLogin = false; saveState(); }
+        function saveState() {
+            try { sessionStorage.setItem(STORAGE_KEY, JSON.stringify(state)); }
+            catch { /* Keep in-memory answers usable while this tab stays open. */ }
+        }
+        function resetState() { generation++; try { localStorage.removeItem(STORAGE_KEY); } catch {} state.step = "intro"; state.page = 0; state.answers = {}; state.questionOrder = null; state.profile = { name: "", email: "", age: "" }; state.sentToSheet = false; state.consent = false; state.lineSession = ""; state.awaitingLine = false; saveState(); }
 
-        // matsuru公式LINEの友だちかどうかを、LINEログイン（LIFF）で確認する
-        const MATSURU_LIFF_ID = "2013158623-aJnEEXHN";
-        const MATSURU_LIFF_ENDPOINT = "https://www.mobby.online/16stan/";
-        let liffReady = null;
-        function loadLiff() {
-            if (!liffReady) {
-                liffReady = new Promise((resolve, reject) => {
-                    if (window.liff) { resolve(); return; }
-                    const script = document.createElement("script");
-                    script.src = "https://static.line-scdn.net/liff/edge/2/sdk.js";
-                    script.onload = resolve;
-                    script.onerror = () => { script.remove(); reject(new Error("LIFF SDK load failed")); };
-                    document.head.appendChild(script);
-                }).then(() => window.liff.init({ liffId: MATSURU_LIFF_ID }))
-                    .catch((e) => { liffReady = null; throw e; });
-            }
-            return liffReady;
+        const FRIEND_API = "/api/matsuru-friend";
+        const isLive = location.hostname === "www.mobby.online";
+        let generation = 0;
+        async function friendRequest(action, s) {
+            const r = await fetch(FRIEND_API, {
+                method: "POST", headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ action, s }), signal: AbortSignal.timeout(15000)
+            });
+            if (r.status === 410) return { expired: true };
+            if (!r.ok) throw Error();
+            return r.json();
         }
-        async function checkMatsuruFriend() {
-            await loadLiff();
-            if (!window.liff.isLoggedIn()) {
-                state.lineLoginPending = true; saveState();
-                window.liff.login({ redirectUri: MATSURU_LIFF_ENDPOINT });
-                return "redirect";
+        function bindLine(inputError) {
+            const current = ++generation;
+            const link = document.getElementById("btnLineCheck");
+            const retry = document.getElementById("btnResult");
+            const msg = document.getElementById("gateError");
+            const active = () => current === generation && state.step === "gate" && link.isConnected;
+            let checking = false, preparing = false;
+            function enable() {
+                link.href = "https://liff.line.me/" + state.lineApp + "?s=" + state.lineSession;
+                link.textContent = "LINEで友だち追加して結果を見る";
             }
-            try {
-                const friendship = await window.liff.getFriendship();
-                return friendship.friendFlag ? "friend" : "notFriend";
-            } catch (e) {
-                window.liff.logout(); // 期限切れのログインは破棄して、次回ログインし直す
-                throw e;
+            async function prepare() {
+                if (preparing) return;
+                preparing = true;
+                link.removeAttribute("href");
+                link.textContent = "確認用リンクを準備しています…";
+                state.awaitingLine = false;
+                state.lineSession = "";
+                saveState();
+                try {
+                    const data = await friendRequest("start");
+                    if (!active()) return;
+                    state.lineSession = data.s;
+                    state.lineApp = data.liffId;
+                    state.lineDeadline = Date.now() + 900000;
+                    saveState();
+                    enable();
+                } catch {
+                    link.textContent = "確認用リンクを再取得する";
+                    msg.textContent = "確認の準備に失敗しました。もう一度お試しください。";
+                } finally { preparing = false; }
             }
+            async function check() {
+                if (!active() || !state.awaitingLine || checking || document.hidden) return;
+                checking = true;
+                try {
+                    for (const delay of [0,1000,1000,2000,3000,3000]) {
+                        if (delay) await new Promise(resolve => setTimeout(resolve, delay));
+                        if (!active() || document.hidden) return;
+                        const error = inputError();
+                        if (error) { msg.textContent = error; return; }
+                        msg.textContent = "LINEの確認結果を待っています…";
+                        const data = await friendRequest("redeem", state.lineSession);
+                        if (!active()) return;
+                        if (data.expired) {
+                            msg.textContent = "確認期限が切れました。LINEを開き直してください。";
+                            return prepare();
+                        }
+                        if (!data.friend) continue;
+                        const changed = inputError();
+                        if (changed) { msg.textContent = changed; return prepare(); }
+                        const { code, pcts } = computeResult();
+                        const ch = CH[code];
+                        const { name, age } = state.profile;
+                        state.step = "result";
+                        state.awaitingLine = false;
+                        state.lineSession = "";
+                        saveState();
+                        render();
+                        if (!data.preview && isLive && !state.sentToSheet) {
+                            const axes = Object.fromEntries(Object.entries(pcts).map(([k,v]) => [k, Math.round(v)]));
+                            await submitDiagnosis({ name, age, type: code, axes, answers: state.answers, source: "16stan",
+                                createdAt: new Date().toISOString(), diagnosis_type: ch?.displayName || ch?.name || code });
+                            if (current === generation && state.step === "result") { state.sentToSheet = true; saveState(); }
+                        }
+                        return;
+                    }
+                    msg.textContent = "LINEで確認完了が表示されたら、もう一度確認してください。";
+                } catch {
+                    if (active()) msg.textContent = "通信できませんでした。もう一度確認してください。";
+                } finally { checking = false; }
+            }
+            link.onclick = e => {
+                const error = inputError();
+                msg.textContent = error;
+                if (state.lineSession && !state.awaitingLine && Date.now() >= state.lineDeadline) {
+                    e.preventDefault();
+                    msg.textContent = "リンクを更新します。準備できたらもう一度押してください。";
+                    prepare();
+                    return;
+                }
+                if (error || !state.lineSession) {
+                    e.preventDefault();
+                    if (!state.lineSession) prepare();
+                    return;
+                }
+                state.awaitingLine = true;
+                saveState();
+            };
+            retry.onclick = () => {
+                if (!state.lineSession) return prepare();
+                state.awaitingLine = true;
+                check();
+            };
+            resumeLine = check;
+            if (/^[a-f0-9]{32}$/.test(state.lineSession) && state.lineApp) { enable(); check(); }
+            else prepare();
         }
-        // LINEログインから戻ってきたら、そのまま確認を続ける（ログインをやめた場合は入力画面のまま）
-        async function resumeAfterLineLogin() {
-            if (!state.lineLoginPending) return;
-            state.lineLoginPending = false; saveState();
-            try {
-                await loadLiff();
-                if (window.liff.isLoggedIn() && state.step === "gate") document.getElementById("btnResult").click();
-            } catch (e) { console.error("[Stan] LINE login resume error:", e); }
-        }
-        // ログイン画面から「戻る」で復帰した場合に、ボタンが押せないままにならないようにする
-        window.addEventListener("pageshow", (e) => { if (e.persisted && state.step === "gate") render(); });
+        let resumeLine = () => {};
+        document.addEventListener("visibilitychange", () => resumeLine());
+        window.addEventListener("pageshow", () => resumeLine());
+        window.addEventListener("focus", () => resumeLine());
         function computeResult() {
             const sums = { A: 0, B: 0, C: 0, D: 0 }, counts = { A: 0, B: 0, C: 0, D: 0 };
             QUESTIONS.forEach(q => { const v = state.answers[q.id]; if (v == null) return; let s = v; if (q.reverse) s = 8 - v; sums[q.axis] += s; counts[q.axis]++; });
@@ -1535,7 +1612,7 @@
             });
             let storageRaw = "";
             try {
-                storageRaw = localStorage.getItem(STORAGE_KEY) || "";
+                storageRaw = sessionStorage.getItem(STORAGE_KEY) || "";
             } catch (_) { }
             let stateSnapshot = null;
             try {
@@ -1563,7 +1640,7 @@
             };
         }
         function sendToGoogleSheet(payload) {
-            if (!GAS_WEBAPP_URL) return;
+            if (!isLive || !GAS_WEBAPP_URL) return;
             try {
                 const body = JSON.stringify(payload);
                 if (navigator.sendBeacon) {
@@ -1592,7 +1669,8 @@
             else if (state.step === "quiz") renderQuiz();
             else if (state.step === "gate") renderGate();
             else if (state.step === "characters") renderCharacters();
-            else renderResult();
+            else if (state.step === "result") renderResult();
+            else renderIntro();
         }
         function renderIntro() {
             const app = document.getElementById("app"); app.innerHTML = `
@@ -1602,7 +1680,7 @@
     <p class="text-body" style="max-width:500px;margin:0 auto 28px;">40問の質問に直感で答えるだけ！<br>あなたの推し活スタイルを16タイプから診断します✨<br><small style="color:var(--text-sub);">所要時間：約5分</small></p>
     <button class="primary" id="btnStart" style="font-size:16px;padding:14px 44px;">診断スタート ✨</button>
     </div>`;
-            document.getElementById("btnStart").onclick = () => { state.step = "quiz"; state.page = 0; state.answers = {}; state.questionOrder = getQuestionOrder(); saveState(); render(); };
+            document.getElementById("btnStart").onclick = () => { resetState(); state.step = "quiz"; state.page = 0; state.answers = {}; state.questionOrder = getQuestionOrder(); saveState(); render(); };
         }
         function renderQuiz() {
             const order = state.questionOrder || getQuestionOrder(); const total = order.length; const start = state.page * PAGE_SIZE; const end = Math.min(start + PAGE_SIZE, total); const pct = Math.round(start / total * 100); const app = document.getElementById("app");
@@ -1633,39 +1711,7 @@
             const nextBtn = document.getElementById("btnNext"); if (nextBtn) nextBtn.onclick = () => { state.page++; saveState(); render(); };
             const finBtn = document.getElementById("btnFinish"); if (finBtn) finBtn.onclick = () => { state.step = "gate"; saveState(); render(); };
         }
-        // スマホのブラウザからは、回答を引き継いでLINEアプリ内で開き直す（ウェブのLINEログイン入力を省ける）
-        function shouldOpenInLineApp() {
-            const ua = navigator.userAgent || "";
-            return /iPhone|iPad|iPod|Android/i.test(ua) && !/\bLine\//i.test(ua) && !state.useWebLogin;
-        }
-        function renderOpenInLine() {
-            const answers = QUESTIONS.map(q => state.answers[q.id]).join("");
-            document.getElementById("app").innerHTML = `
-    <div class="panel fade-in" style="text-align:center;">
-    <p class="kicker">あと少し！</p>
-    <h2 class="big">結果はLINEで受け取る</h2>
-    <p class="text-body" style="margin-bottom:24px;">LINEアプリが開きます。<br>回答は引き継がれます。</p>
-    <a id="btnOpenInLine" href="https://liff.line.me/${MATSURU_LIFF_ID}?a=${answers}" style="display:block;max-width:360px;margin:0 auto;padding:14px;border-radius:999px;background:#06c755;color:#fff;font-size:15px;font-weight:700;text-decoration:none;">LINEアプリで結果を見る</a>
-    <button type="button" id="btnWebLogin" style="margin-top:18px;font-size:12px;">開かない場合はこちら</button>
-    </div>`;
-            document.getElementById("btnWebLogin").onclick = () => { state.useWebLogin = true; saveState(); render(); };
-        }
-        // LINEアプリで開き直したときに、引き継いだ回答を復元して入力画面を出す
-        async function restoreFromLineLink() {
-            const query = new URLSearchParams(location.search);
-            if (!query.has("a") && !query.has("liff.state")) return;
-            try { await loadLiff(); } catch (e) { console.error("[Stan] LIFF init error:", e); }
-            const answers = new URLSearchParams(location.search).get("a") || "";
-            if (answers.length !== QUESTIONS.length || !/^[1-7]+$/.test(answers)) return;
-            state.answers = {};
-            QUESTIONS.forEach((q, i) => { state.answers[q.id] = Number(answers[i]); });
-            state.step = "gate"; state.sentToSheet = false;
-            saveState();
-            history.replaceState(null, "", location.pathname);
-            render();
-        }
         function renderGate() {
-            if (shouldOpenInLineApp()) { renderOpenInLine(); return; }
             const ageOptionHtml = AGE_OPTIONS.map(age => `<button type="button" class="age-option" data-age="${age}" style="padding:10px 14px;border-radius:12px;border:2px solid var(--line);background:var(--surface2);color:var(--text-main);font-size:13px;cursor:pointer;transition:all 0.2s;font-family:var(--font-main);">${age}</button>`).join("");
             const app = document.getElementById("app"); app.innerHTML = `
     <div class="panel fade-in" style="text-align:center;">
@@ -1674,34 +1720,31 @@
     <p class="text-body" style="margin-bottom:24px;">以下を入力すると結果が表示されます。</p>
     <div style="max-width:360px;margin:0 auto;text-align:left;">
     <div style="font-size:12px;color:var(--text-sub);margin-bottom:6px;">ニックネーム（必須）</div>
-    <input id="inName" placeholder="例）はるか" value="${state.profile.name}" style="width:100%;padding:12px 16px;border-radius:12px;border:1px solid var(--line);background:var(--surface2);color:var(--text-main);font-size:15px;margin-bottom:12px;font-family:var(--font-main);box-sizing:border-box;">
+    <input id="inName" placeholder="例）はるか" value="" style="width:100%;padding:12px 16px;border-radius:12px;border:1px solid var(--line);background:var(--surface2);color:var(--text-main);font-size:15px;margin-bottom:12px;font-family:var(--font-main);box-sizing:border-box;">
     <div style="font-size:12px;color:var(--text-sub);margin-bottom:6px;">年齢（必須）</div>
-    <input type="hidden" id="inAge" value="${state.profile.age || ''}">
+    <input type="hidden" id="inAge" value="">
     <div id="inAgeOptions" style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px;">
     ${ageOptionHtml}
-    </div>
-    <div style="text-align:center;margin:8px 0 16px;">
-    <p style="font-size:12px;color:var(--text-sub);line-height:1.8;margin:0 0 10px;">結果を見るには、推し活アプリ「matsuru」の<br>公式LINEの友だち追加が必要です。<br>「結果を見る」を押すと、LINEログインで確認します。</p>
-    <a id="btnMatsuruLine" href="https://lin.ee/ODOKdtO" target="_blank" rel="noopener" style="display:block;padding:13px;border-radius:999px;background:#06c755;color:#fff;font-size:14px;font-weight:700;text-decoration:none;">matsuruを友だち追加する（必須）</a>
     </div>
     <label style="display:flex;gap:10px;align-items:flex-start;font-size:12px;color:var(--text-sub);margin-bottom:20px;">
     <input id="inConsent" type="checkbox" ${state.consent ? "checked" : ""} style="margin-top:3px;">
     <span>入力した情報を改善のために保存することに同意します。</span>
     </label>
-    <button class="primary" id="btnResult" style="width:100%;font-size:16px;padding:14px;">結果を見る ✨</button>
+    <p style="font-size:12px;color:var(--text-sub);line-height:1.8;text-align:center;margin:0 0 12px;">結果を見るには、推し活アプリ「matsuru」の<br>公式LINEの友だち追加が必要です。<br>LINEで確認したら、この画面に戻ってください。</p>
+    <a id="btnLineCheck" style="display:block;padding:14px;border-radius:999px;background:#06c755;color:#fff;font-size:15px;font-weight:700;text-align:center;text-decoration:none;">LINEで友だち追加して結果を見る</a>
+    <div style="text-align:center;margin-top:14px;"><button type="button" id="btnResult" style="font-size:13px;">確認が済んだら結果を見る</button></div>
     </div><p id="gateError" style="color:var(--danger);font-size:13px;margin-top:12px;text-align:center;"></p>
     </div>`;
-            // LINEアプリやログイン画面へ移動して戻るとページが再読み込みされることがあるので、入力内容を保存する
+            document.getElementById("inName").value = state.profile.name;
+            document.getElementById("inAge").value = state.profile.age;
             const saveGateInput = () => {
                 state.profile.name = document.getElementById("inName").value.trim();
                 state.profile.age = document.getElementById("inAge").value;
                 state.consent = document.getElementById("inConsent").checked;
                 saveState();
             };
-            document.getElementById("btnMatsuruLine").addEventListener("click", () => {
-                saveGateInput();
-                document.getElementById("gateError").textContent = "";
-            });
+            document.getElementById("inName").addEventListener("input", saveGateInput);
+            document.getElementById("inConsent").addEventListener("change", saveGateInput);
             const ageEl = document.getElementById("inAge");
             const ageOptionEls = Array.from(document.querySelectorAll(".age-option[data-age]"));
             const refreshAgeView = () => {
@@ -1723,54 +1766,20 @@
                 optionEl.onclick = () => {
                     ageEl.value = optionEl.dataset.age || "";
                     refreshAgeView();
+                    saveGateInput();
                 };
             });
             refreshAgeView();
-const gateSubmitButton = document.getElementById("btnResult");
-const gatePendingMsg = document.createElement("p");
-gatePendingMsg.id = "gatePendingMsg";
-gatePendingMsg.style.display = "none";
-gatePendingMsg.style.color = "var(--text-sub)";
-gatePendingMsg.style.fontSize = "12px";
-gatePendingMsg.style.marginTop = "12px";
-gatePendingMsg.style.textAlign = "center";
-gatePendingMsg.textContent = "\u9001\u4fe1\u3092\u53d7\u3051\u4ed8\u3051\u307e\u3057\u305f\u3002\u7d50\u679c\u3092\u6e96\u5099\u3057\u3066\u3044\u307e\u3059...";
-gateSubmitButton.insertAdjacentElement("afterend", gatePendingMsg);
-const setGatePending = (pending) => {
-    gateSubmitButton.disabled = pending;
-    gateSubmitButton.textContent = pending ? "\u7d50\u679c\u3092\u6e96\u5099\u4e2d..." : "\u7d50\u679c\u3092\u898b\u308b ✨";
-    gateSubmitButton.setAttribute("aria-busy", pending ? "true" : "false");
-    gatePendingMsg.style.display = pending ? "block" : "none";
-};
-gateSubmitButton.onclick = async () => {
-                if (gateSubmitButton.disabled) return;
-                const name = document.getElementById("inName").value.trim(); const age = document.getElementById("inAge").value; const consent = document.getElementById("inConsent").checked; const err = document.getElementById("gateError");
-                err.textContent = "";
-                if (!name) { err.textContent = "ニックネームを入力してください"; return; }
-                if (!age) { err.textContent = "年齢を選択してください"; return; }
-                if (!consent) { err.textContent = "同意にチェックしてください"; return; }
-                setGatePending(true);
+            // 入力がそろうまではLINEへ移動しない
+            const inputError = () => {
                 saveGateInput();
-                let friendStatus;
-                try { friendStatus = await checkMatsuruFriend(); }
-                catch (e) {
-                    console.error("[Stan] LINE friend check error:", e);
-                    setGatePending(false);
-                    err.textContent = "LINEで確認できませんでした。時間をおいて、もう一度お試しください";
-                    return;
-                }
-                if (friendStatus === "redirect") return;
-                if (friendStatus !== "friend") {
-                    setGatePending(false);
-                    err.textContent = "友だち追加が確認できません。matsuruを追加してから、もう一度「結果を見る」を押してください";
-                    return;
-                }
-state.profile = { name, email: "", age }; const { code, pcts } = computeResult(); const ch = CH[code]; state.step = "result";
-                if (state.sentToSheet) { saveState(); render(); return; }
-                state.sentToSheet = true; saveState();
-                const roundedAxes = {};["A", "B", "C", "D"].forEach(k => { roundedAxes[k] = Math.round(pcts[k]); });
-                try { await submitDiagnosis({ name, age,type: code, axes: roundedAxes, answers: state.answers, source: "16stan", createdAt: new Date().toISOString(), diagnosis_type: ch ? (ch.displayName || ch.name) : code }); } catch (e) { console.error(e); } render();
+                if (!state.profile.name) return "ニックネームを入力してください";
+                if (!AGE_OPTIONS.includes(state.profile.age)) return "年齢を選択してください";
+                if (!QUESTIONS.every(q => /^[1-7]$/.test(state.answers[q.id]))) return "40問の回答を確認してください";
+                if (!state.consent) return "同意にチェックしてください";
+                return "";
             };
+            bindLine(inputError);
         }
         function renderResult() {
             const { code, pcts } = computeResult(); const ch = CH[code]; if (!ch) { renderIntro(); return; } const app = document.getElementById("app");
@@ -2078,7 +2087,7 @@ state.profile = { name, email: "", age }; const { code, pcts } = computeResult()
             launcher.style.boxShadow = "0 12px 24px rgba(14,165,233,0.34)";
             document.body.appendChild(launcher);
         }
-        loadState(); render(); mountMyPageLauncher(); restoreFromLineLink(); resumeAfterLineLogin();
+        loadState(); render(); mountMyPageLauncher();
     </script>
     <noscript>
         <div style="padding:40px 20px;max-width:800px;margin:0 auto;font-family:sans-serif;">
