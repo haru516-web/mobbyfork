@@ -125,13 +125,15 @@ export async function generateGeminiReply({ user, message, history }) {
 }
 
 // Both LINE accounts share the server-side Gemini client, never the system prompt or the history.
-export async function generateGeminiText({ system, message, history, signal }) {
+export async function generateGeminiText({ system, message, history, signal, responseSchema, reference }) {
   const apiKey = String(process.env.GEMINI_API_KEY || "").trim();
   if (!apiKey) {
     throw new Error("GEMINI_API_KEY is not configured");
   }
 
   const model = String(process.env.AI_MODEL || DEFAULT_GEMINI_MODEL).trim() || DEFAULT_GEMINI_MODEL;
+  const contents = historyToContents(history, message);
+  if (reference) contents.at(-1).parts.unshift({ text: reference + "\n今回の発言は次のパートです。\n" });
   const response = await fetch(`${GEMINI_ENDPOINT}/${encodeURIComponent(model)}:generateContent`, {
     method: "POST",
     signal,
@@ -143,12 +145,13 @@ export async function generateGeminiText({ system, message, history, signal }) {
       system_instruction: {
         parts: [{ text: system }]
       },
-      contents: historyToContents(history, message),
+      contents,
       generationConfig: {
         temperature: temperature(),
         topP: 0.9,
-        maxOutputTokens: maxOutputTokens(),
-        responseMimeType: "text/plain"
+        maxOutputTokens: responseSchema ? Math.max(maxOutputTokens(), 1100) : maxOutputTokens(),
+        ...(responseSchema ? { responseMimeType: "application/json", responseSchema } :
+          { responseMimeType: "text/plain" })
       }
     })
   });
