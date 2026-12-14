@@ -42,6 +42,10 @@
     };
 
     const isLive = location.hostname === "www.mobby.online";
+    function play(action,...args) {
+        try { window.StanPlay?.[action]?.(...args); }
+        catch (err) { console.warn("3D " + action,err); }
+    }
     const externalResetState = typeof window.resetState === "function" ? window.resetState : null;
     let generation = 0;
     let liffReady = null;
@@ -920,6 +924,7 @@
     }
 
     function render() {
+        play("leave");
         closeActiveModal();
         window.scrollTo(0, 0);
         updateNavActive();
@@ -946,19 +951,6 @@
         const total = QUESTIONS.length;
         const hasProgress = answered > 0 && answered < total;
         const hasCompleted = hasAllAnswers();
-        const sampleCodes = ["こなはひ", "こうしみ", "まうはみ", "こなしひ"].filter(c => CH[c]);
-        const previewThumbs = sampleCodes.map(code => {
-            const c = CH[code];
-            const name = escapeHtml(c.displayName || c.name);
-            return `
-                <div class="intro-preview-chip" style="flex:1 1 110px;background:var(--surface2);border:1px solid var(--line);border-radius:14px;padding:10px 8px;text-align:center;">
-                    <img src="${getCharImagePath(c)}" alt="${name}" width="64" height="64" loading="lazy" decoding="async" style="width:64px;height:64px;object-fit:contain;margin:0 auto 6px;display:block;">
-                    <div style="font-size:12px;font-weight:700;line-height:1.35;color:var(--text-main);">${name}</div>
-                    <div style="font-size:11px;color:var(--text-sub);margin-top:2px;">${escapeHtml(code)}</div>
-                </div>
-            `;
-        }).join("");
-
         let actionHtml = `
             <button type="button" class="primary" id="btnStart" style="font-size:16px;padding:14px 44px;">
                 診断スタート ✨
@@ -989,36 +981,21 @@
         }
 
         app.innerHTML = `
-            <div class="panel fade-in" style="text-align:center;">
+            <section class="panel fade-in m-intro">
                 <p class="kicker">推し活モビー診断</p>
-                <h2 class="big">あなたの推し活スタイルは？</h2>
-                <p class="text-body" style="max-width:520px;margin:0 auto 20px;line-height:1.8;">
-                    ${total}問の質問に直感で答えるだけ！<br>
-                    4つの軸から、あなたの推し活タイプを全16キャラで診断します✨<br>あなたの推し活依存度は何％？
-                </p>
-                <div style="display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin:0 auto 20px;max-width:480px;font-size:12px;color:var(--text-sub);">
-                    <span style="padding:5px 12px;border-radius:999px;background:var(--surface2);border:1px solid var(--line);">⏱ 所要時間：約3〜5分</span>
-                    <span style="padding:5px 12px;border-radius:999px;background:var(--surface2);border:1px solid var(--line);">💾 回答は自動で途中保存</span>
-                    <span style="padding:5px 12px;border-radius:999px;background:var(--surface2);border:1px solid var(--line);">📊 4軸バランス＆相性タイプ付き</span>
+                <h2>あなたの推し活、<br>どんなモビーになる？</h2>
+                <div class="m-intro-live">
+                    <button type="button" class="toy-stage-touch" aria-label="モビーをタップして遊ぶ"></button>
+                    <span aria-hidden="true">✦</span><span aria-hidden="true">✧</span>
                 </div>
-                <div style="max-width:520px;margin:0 auto 24px;text-align:left;background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:14px;">
-                    <p style="margin:0 0 10px;font-size:12px;font-weight:700;color:var(--accent);text-align:center;">
-                        ✨ 診断でわかること（結果イメージ）
-                    </p>
-                    <div style="display:flex;flex-wrap:wrap;gap:8px;justify-content:center;">
-                        ${previewThumbs}
-                    </div>
-                    <p style="margin:10px 0 0;font-size:12px;color:var(--text-sub);text-align:center;line-height:1.6;">
-                        キャラタイプ・4軸グラフ・推し活あるある・やりがち沼落ち・相性のいい仲間タイプ・SNSシェア画像がわかります
-                    </p>
-                </div>
+                <p class="m-invite">答えるたびにグッズが増えて、<br>あなたのトレカと推し活部屋が完成！</p>
+                <p class="m-timing">全${total}問　・　約3〜5分　・　16タイプ</p>
                 ${actionHtml}
-                <p style="margin:14px auto 0;max-width:420px;font-size:12px;color:var(--text-sub);line-height:1.6;">
-                    ※ 回答途中でも自動で保存されるため、ページを閉じても続きから再開できます。
-                </p>
-            </div>
+                <p class="m-intro-note">回答は自動保存されます。途中で閉じても再開できます。<br>結果の表示にはLINEでの友だち確認が必要です。</p>
+            </section>
         `;
 
+        play("intro",app.querySelector(".m-intro-live"));
         const startNew = () => {
             resetAllState();
             state.step = "quiz";
@@ -1219,6 +1196,7 @@
 
         app.innerHTML = html;
 
+        play("quiz",app.querySelector(".quiz-panel"),state.page,state.answers,computeResult());
         const progressCountEl = document.getElementById("quizProgressCount");
         const progressPctEl = document.getElementById("quizProgressPct");
         const progressTrackEl = document.getElementById("quizProgressTrack");
@@ -1287,13 +1265,20 @@
                 }
 
                 updateProgressUI();
+                play("answer",state.answers,computeResult(),btn,val);
 
                 // 同ページ内の次の未回答質問へ緩やかに自動スクロール
                 const cards = Array.from(app.querySelectorAll(".qCard"));
                 const currentIdx = cards.indexOf(card);
                 const nextUnanswered = cards.slice(currentIdx + 1).find(c => !c.classList.contains("is-answered"));
                 if (nextUnanswered) {
-                    nextUnanswered.scrollIntoView({ behavior: "smooth", block: "center" });
+                    const rect=nextUnanswered.getBoundingClientRect();
+                    const stage=app.querySelector(".m-stage");
+                    const top=(stage?.offsetHeight || 0)+18;
+                    if(rect.bottom>innerHeight-24 || rect.top<top) {
+                        const gap=Math.max(0,(innerHeight-top-rect.height)*.32);
+                        window.scrollBy({top:rect.top-top-gap,behavior:matchMedia("(prefers-reduced-motion: reduce)").matches?"instant":"smooth"});
+                    }
                 }
             });
         });
@@ -1806,6 +1791,7 @@
                 </section>
 
                 <!-- Zone 2: 自己理解＆共感（広告割り込みゼロ） -->
+                <div id="toyRoom"></div>
                 <section class="panel result-axes-panel" aria-label="4軸バランス">
                     <h2 style="margin:0 0 18px;font-size:18px;">📊 あなたの4軸バランス</h2>
                     ${axesHtml}
@@ -1896,6 +1882,7 @@
             </div>
         `;
 
+        play("result", { app, code, pcts, axisDisplay, ch, displayName, meter, imgPath, xIntentUrl, shareUrl });
         // イベントバインド：タイプ解説・相性/サブタイプモーダル・キャラ一覧・再診断
         document.getElementById("btnResultTypeGuide")?.addEventListener("click", e => {
             showTypeGuide(e.currentTarget);
