@@ -69,7 +69,7 @@ function makeUserKey(lineUserId) {
   return createHash("sha256").update(`${lineUserId}:${process.env.MOBBY_LINE_AI_SECRET}`).digest("hex");
 }
 
-const FIRST_MESSAGE_TEXT = "モビーだよ！「私の診断結果は？」って聞いてみてね！";
+import { greeting as FIRST_MESSAGE_TEXT } from "../api/line-ai/_memory.js";
 
 const VALID_DIAGNOSIS = {
   source: "16love",

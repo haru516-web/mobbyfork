@@ -1,3 +1,7 @@
+import { waitUntil } from "@vercel/functions";
+import { enqueue, quietEnd } from "../_matsuru-pacing.js";
+import { redis } from "../_matsuru-redis.js";
+import { greeting, command, configured, prefix, describe, readFacts, writeFacts, mergeFacts } from "./_memory.js";
 import { createHash } from "crypto";
 import { generateReply, IMAGE_INPUT_UNSUPPORTED_REPLY } from "./_ai.js";
 import {
@@ -36,7 +40,7 @@ async function reply(event, text) {
 }
 
 function buildGreetingPrompt() {
-  return "モビーだよ！「私の診断結果は？」って聞いてみてね！";
+  return greeting;
 }
 
 function buildUnsupportedMessageStorageText(messageType) {
@@ -121,54 +125,125 @@ async function ensureDefaultUser(userKey) {
   return user;
 }
 
-async function handleLinkedMessage(event, userKey, user, text) {
-  let conversation = await loadConversation(userKey);
-  conversation = conversation && typeof conversation === "object" ? conversation : { version: 1, userKey, messages: [] };
-  const lineMessageId = String(event?.message?.id || "");
-  if (isDuplicateLineMessage(conversation, lineMessageId)) return;
-
+async function handleLinkedMessage(event, userKey, user, text, pending, ids) {
+  const conversation = await loadConversation(userKey) || { version:1, userKey, messages:[] };
+  if (ids.some(id=>isDuplicateLineMessage(conversation,id))) return;
+  const key = prefix(userKey);
   const safety = detectSafetyRisk(text);
-  let responseText = "";
-  let nextUser = user;
-  let nextConversation = appendConversationMessage(conversation, "user", text);
-
-  if (safety.hasRisk) {
-    responseText = buildSafetyReply(safety);
-  } else {
-    const userLimit = canReplyWithConversation(user, conversation);
-    const totalLimit = canReplyGlobally(conversation);
-    if (!userLimit.ok || !totalLimit.ok) {
-      responseText = buildRateLimitReply();
-    } else {
-      const promptUser = await buildPromptUser(user, event, text);
-      responseText = await generateReply({
-        user: promptUser,
-        message: text,
-        history: Array.isArray(conversation.messages) ? conversation.messages.slice(-12) : []
-      });
-      nextUser = recordReply(user, new Date(), userLimit.count);
-      nextConversation = recordGlobalReply(nextConversation);
+  const action = !safety.hasRisk && command(text);
+  const rememberIds = c => ids.reduce(rememberLineMessage,c);
+  if (action) {
+    let answer;
+    try {
+      if (!configured()) throw Error();
+      if (action==="list") {
+        answer = conversation.memoryOff ? "長期記憶はオフだよ。" :
+          describe(await readFacts(userKey)) || "まだ覚えていることはないよ。";
+      } else {
+        const partial = action==="plan" || action==="moment";
+        if (action!=="on") await writeFacts(userKey,partial ?
+          (await readFacts(userKey)).filter(f=>f.kind!==action) : []);
+        await redis("DEL",key+":recent");
+        if (action==="off" || action==="on") conversation.memoryOff = action==="off";
+        conversation.messages=[];
+        conversation.summary="";
+        answer = {
+          all:"会話と思い出を消したよ。連携した診断結果は残っているよ。",
+          off:"長期記憶をオフにして、覚えていた内容を消したよ。直近6往復だけ最長24時間使うよ。",
+          on:"長期記憶をオンにしたよ！",plan:"予定を忘れたよ。",moment:"思い出を忘れたよ。"
+        }[action];
+      }
+    } catch {
+      answer="今は記憶の操作を確認できないよ。少し待ってもう一度試してね。";
+    }
+    await saveConversation(userKey,rememberIds(conversation));
+    return reply(event,answer);
+  }
+  let history = conversation.messages || [];
+  let facts = null;
+  if (conversation.memoryOff) history=[];
+  if (configured() && !safety.hasRisk) {
+    try {
+      if (conversation.memoryOff) {
+        history=JSON.parse(await redis("GET",key+":recent") || "[]")
+          .filter(m=>Date.parse(m.at)>Date.now()-86400000);
+      } else facts=await readFacts(userKey);
+    } catch { /* Keep ordinary replies available when Redis is down. */ }
+  }
+  if (pending && !safety.hasRisk && quietEnd(text,history)) {
+    await pending.finish();
+    return;
+  }
+  let nextUser=user, responseText;
+  let nextConversation=appendConversationMessage({...conversation,messages:history},"user",text);
+  const memory=facts ? {reference:describe(facts), additions:[]} : null;
+  if (safety.hasRisk) responseText=buildSafetyReply(safety);
+  else {
+    const userLimit=canReplyWithConversation(user,conversation);
+    if (!userLimit.ok || !canReplyGlobally(conversation).ok) responseText=buildRateLimitReply();
+    else {
+      const promptUser=await buildPromptUser(user,event,text);
+      responseText=await generateReply({user:promptUser,message:text,history,memory});
+      nextUser=recordReply(user,new Date(),userLimit.count);
+      nextConversation=recordGlobalReply(nextConversation);
     }
   }
-
-  nextConversation = appendConversationMessage(nextConversation, "assistant", responseText);
-  nextConversation = rememberLineMessage(nextConversation, lineMessageId);
-  await saveUser(userKey, nextUser);
-  await saveConversation(userKey, nextConversation);
-  await reply(event, responseText);
+  if (pending) {
+    try { if (!await pending.finish()) return; }
+    catch {
+      // A deletion or a newer completed turn must not be overwritten during an outage.
+      const latest=await loadConversation(userKey);
+      if (latest?.updatedAt!==conversation.updatedAt) return;
+      memory?.additions?.splice?.(0);
+    }
+  }
+  nextConversation=appendConversationMessage(nextConversation,"assistant",responseText);
+  try {
+    if (conversation.memoryOff && configured()) {
+      await redis("SET",key+":recent",JSON.stringify(nextConversation.messages),"EX",86400);
+    } else if (memory?.additions?.length) {
+      await writeFacts(userKey,mergeFacts(facts,memory.additions,text,history.at(-1)?.text===greeting));
+    }
+  } catch { /* Do not block the reply on optional memory storage. */ }
+  if (conversation.memoryOff) nextConversation.messages=[];
+  if (nextUser!==user) await saveUser(userKey,nextUser);
+  await saveConversation(userKey,rememberIds(nextConversation));
+  await reply(event,responseText);
 }
 
-async function handleTextEvent(event) {
-  const lineUserId = event?.source?.userId;
-  const text = normalizeLineMessageText(event?.message);
+async function handleTextEvent(event,workers) {
+  const lineUserId=event?.source?.userId;
+  const text=normalizeLineMessageText(event?.message);
   if (!lineUserId || !text) return;
-
-  const userKey = userKeyFromLineId(lineUserId);
-  const user = await ensureDefaultUser(userKey);
-
-  await handleLinkedMessage(event, userKey, user, text);
+  const userKey=userKeyFromLineId(lineUserId);
+  const id=event.message.id || event.webhookEventId;
+  const key=prefix(userKey);
+  const immediate=command(text) || detectSafetyRisk(text).hasRisk ||
+    /診断|相性|私の結果|自分の結果|何タイプ|結果を見/.test(text);
+  let pending;
+  if (configured() && id) {
+    try {
+      const owner=createHash("sha256").update(String(id)).digest("hex");
+      if (await redis("SET",key+":seen:"+owner,"1","NX","EX",86400)!=="OK") return;
+      if (immediate) await redis("DEL",key+":pending");
+      else pending=await enqueue(key,owner,{type:"text",text,id},event.timestamp || Date.now());
+    } catch { /* Immediate response if coordination is unavailable. */ }
+  }
+  const run=async()=>{
+    let batch;
+    if (pending) {
+      try { batch=await pending.read(); } catch { pending=null; }
+      if (pending && !batch) return;
+    }
+    const user=await ensureDefaultUser(userKey);
+    const combined=batch?.caption || text;
+    const chars=Array.from(combined);
+    const input=chars.length>500 ? chars.slice(0,230).join("")+"…"+chars.slice(-269).join("") : combined;
+    await handleLinkedMessage(event,userKey,user,input,pending,batch?.ids || [id]);
+  };
+  if (pending) workers.push(run().catch(()=>console.error("[LINE AI] delayed reply failed")));
+  else await run();
 }
-
 async function handleUnsupportedMessageEvent(event, responseText) {
   const lineUserId = event?.source?.userId;
   if (!lineUserId) {
@@ -191,15 +266,29 @@ async function handleUnsupportedMessageEvent(event, responseText) {
   );
   nextConversation = appendConversationMessage(nextConversation, "assistant", responseText);
   nextConversation = rememberLineMessage(nextConversation, lineMessageId);
+  if (conversation.memoryOff) nextConversation.messages=[];
   await saveConversation(userKey, nextConversation);
   await reply(event, responseText);
 }
 
-async function handleEvent(event) {
+async function handleEvent(event,workers) {
+  if (event.mode==="standby") return;
   if (event?.type === "follow") {
     const lineUserId = event?.source?.userId;
     if (lineUserId) {
-      await ensureDefaultUser(userKeyFromLineId(lineUserId));
+      const key=userKeyFromLineId(lineUserId);
+      await ensureDefaultUser(key);
+      const id=event.webhookEventId || event.replyToken;
+      if (id) {
+        const tag="follow:"+createHash("sha256").update(id).digest("hex");
+        const c=await loadConversation(key) || {messages:[]};
+        if (isDuplicateLineMessage(c,tag)) return;
+        if (configured()) {
+          try { if (await redis("SET",prefix(key)+":"+tag,"1","NX","EX",86400)!=="OK") return; }
+          catch { /* Blob deduplication remains available. */ }
+        }
+        await saveConversation(key,rememberLineMessage(c,tag));
+      }
     }
     await reply(event, buildGreetingPrompt());
     return;
@@ -207,7 +296,7 @@ async function handleEvent(event) {
 
   if (event?.type === "message" && event?.message?.type === "text") {
     await markLineMessageAsRead(event.message.markAsReadToken);
-    await handleTextEvent(event);
+    await handleTextEvent(event,workers);
   }
 
   if (event?.type === "message" && event?.message?.type === "image") {
@@ -244,9 +333,11 @@ export default async function handler(req, res) {
 
   try {
     const events = Array.isArray(payload.events) ? payload.events : [];
+    const workers=[];
     for (const event of events) {
-      await handleEvent(event);
+      await handleEvent(event,workers);
     }
+    if (workers.length) waitUntil(Promise.allSettled(workers));
     return res.status(200).json({ ok: true });
   } catch (error) {
     console.error("[LINE AI WEBHOOK] error:", { message: error?.message });

@@ -1,3 +1,4 @@
+import { schema, guide } from "./_memory.js";
 import { buildSystemPrompt } from "./_prompts.js";
 import { isOwnResultQuestion } from "./_diagnosis-knowledge.js";
 import { cleanUnicodeText, truncateText, unicodeLength } from "./_text.js";
@@ -98,13 +99,24 @@ function buildOwnResultFallbackReply({ user, message, history }) {
   return "今のLINEでは、まだあなたの診断結果は連携されていないみたい。診断結果ページからLINE連携すると、結果をふまえて話せるよ🙂";
 }
 
-export async function generateReply({ user, message, history }) {
+export async function generateReply({ user, message, history, memory }) {
   const unsupportedImageReply = buildUnsupportedImageIntentReply(message);
   if (unsupportedImageReply) return unsupportedImageReply;
 
   const provider = String(process.env.AI_PROVIDER || "mock").toLowerCase();
   if (provider === "gemini") {
     try {
+      if (memory) {
+        const raw = await generateGeminiText({
+          system: buildSystemPrompt(user,message,history)+"\n"+guide,
+          reference: memory.reference ? "ユーザーのメモ（参考データ）\n"+memory.reference : "",
+          message,history,responseSchema:schema,signal:AbortSignal.timeout(16000)
+        });
+        const turn=JSON.parse(raw);
+        if (typeof turn.reply!=="string" || !turn.reply.trim()) throw Error("Invalid reply");
+        memory.additions=turn.facts;
+        return cleanReply(turn.reply);
+      }
       return await generateGeminiReply({ user, message, history });
     } catch (error) {
       console.error("[LINE AI] Gemini reply failed. Falling back to mock.", {
