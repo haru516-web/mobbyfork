@@ -262,7 +262,7 @@ window.StanPlay = (() => {
     function result(data) {
         document.body.classList.add('stan-revealed');
         const clean=[];
-        for(const enhance of [window.StanCard,window.StanRoom]){
+        for(const enhance of [window.StanCard,window.StanRoom,window.StanKey]){
             try { if(enhance)clean.push(enhance.mount(data)); }
             catch(err){console.warn('3D enhancement unavailable',err);}
         }

@@ -1821,41 +1821,9 @@
                     </div>
                 </section>
 
-                <!-- Zone 4: 文脈一致型マネタイズ（厳選2枠・香水アフィ撤去・二重LINE CTA整理） -->
-                <section class="panel fade-in" style="margin-top:24px;background:linear-gradient(145deg,#fff7fb,#fff2e2);border:2px solid rgba(255,77,141,0.2);overflow:hidden;position:relative;" aria-label="限定アクリルキーホルダー">
-                    <div style="position:absolute;top:18px;right:-44px;transform:rotate(20deg);background:linear-gradient(135deg,#ffb347,#ffd27f);color:#fff;font-size:11px;letter-spacing:0.18em;padding:6px 48px;text-transform:uppercase;">LIMITED</div>
-                    <p class="kicker" style="margin-bottom:10px;color:#ff4d8d;">🎀 ${escapeHtml(displayName)} 限定グッズ</p>
-                    <h2 style="font-size:20px;margin:0 0 8px;color:var(--text-main);">タイプ専用アクリルキーホルダー</h2>
-                    <p style="display:inline-block;font-size:14px;font-weight:700;color:#ff4d8d;background:rgba(255,77,141,0.08);padding:6px 14px;border-radius:999px;margin:0 0 16px;">
-                        推し活バッグにつけて持ち歩こう
-                    </p>
-                    <div style="display:flex;gap:12px;justify-content:center;margin-bottom:16px;background:rgba(255,255,255,0.75);border-radius:16px;padding:14px;border:1px solid rgba(255,255,255,0.9);">
-                        <div style="width:45%;max-width:140px;">
-                            <img src="${keyFrontPath}" alt="${escapeHtml(displayName)} アクリルキーホルダー 表面" width="140" height="140" loading="lazy" decoding="async" style="width:100%;height:auto;border-radius:12px;object-fit:contain;box-shadow:0 4px 12px rgba(0,0,0,0.1);" onerror="this.style.display='none';">
-                        </div>
-                        <div style="width:45%;max-width:140px;">
-                            <img src="${keyBackPath}" alt="アクリルキーホルダー 裏面" width="140" height="140" loading="lazy" decoding="async" style="width:100%;height:auto;border-radius:12px;object-fit:contain;box-shadow:0 4px 12px rgba(0,0,0,0.1);" onerror="this.style.display='none';">
-                        </div>
-                    </div>
-                    <div style="display:flex;align-items:baseline;gap:8px;margin-bottom:10px;">
-                        <span style="font-size:22px;color:#b65174;font-weight:800;">1,900円</span>
-                        <span style="font-size:12px;color:var(--text-sub);"></span>
-                    </div>
-                    <p class="text-body" style="font-size:14px;line-height:1.8;margin:0 0 12px;">
-                        <strong>${escapeHtml(displayName)}（${escapeHtml(code)}）専用デザイン。</strong>透明感ときらめきで、現場でも日常でもさりげなく推し活タイプをアピールできます。
-                    </p>
-                    <ul style="margin:0 0 18px;padding-left:18px;color:var(--text-sub);line-height:1.8;font-size:13px;">
-                        <li>対象タイプ：${escapeHtml(displayName)}（${escapeHtml(code)}）</li>
-                    </ul>
-                    <a id="stripeBuyButtonAcrylic"
-                       data-stripe-product-type="acrylic_keyholder"
-                       data-stripe-product-label="アクリルキーホルダー"
-                       href="${stripeHref}"
-                       target="_blank"
-                       rel="noopener"
-                       style="display:inline-flex;align-items:center;gap:10px;padding:14px 28px;border-radius:999px;font-size:14px;font-weight:700;text-decoration:none;background:linear-gradient(135deg,#ff4d8d,#ff7aa8);color:#fff;box-shadow:0 12px 26px rgba(255,77,141,0.28);">
-                        ${escapeHtml(displayName)}のアクキーを見る →
-                    </a>
+                <section id="keyStudio" aria-label="限定アクリルキーホルダー">
+                    <p>${escapeHtml(displayName)}の限定アクリルキーホルダー　1,900円</p>
+                    <a href="${keyFrontPath}" target="_blank" rel="noopener">商品写真を見る</a>
                 </section>
 
                 <section class="panel" style="margin-top:20px;" aria-label="AIモビーに推し活相談">
@@ -1882,7 +1850,7 @@
             </div>
         `;
 
-        play("result", { app, code, pcts, axisDisplay, ch, displayName, meter, imgPath, xIntentUrl, shareUrl });
+        play("result", { app, code, pcts, axisDisplay, ch, displayName, meter, imgPath, xIntentUrl, shareUrl, keyFrontPath, keyBackPath, stripeHref });
         // イベントバインド：タイプ解説・相性/サブタイプモーダル・キャラ一覧・再診断
         document.getElementById("btnResultTypeGuide")?.addEventListener("click", e => {
             showTypeGuide(e.currentTarget);
