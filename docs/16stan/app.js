@@ -85,10 +85,6 @@
         return `${ASSET_BASE}/key/ura.webp`;
     }
 
-    function getMatsuruIconPath() {
-        return `${ASSET_BASE}/matsuru-mobby.jpg`;
-    }
-
     // 旧iOS Safari 15.x / 一部WebView向け AbortSignal.timeout フォールバック
     function createTimeoutSignal(ms) {
         if (typeof AbortSignal !== "undefined" && typeof AbortSignal.timeout === "function") {
@@ -318,8 +314,7 @@
         if (!app) return;
         app.innerHTML = `
             <div class="panel fade-in" style="text-align:center;">
-                <p class="kicker">あと少し！</p>
-                <h2 class="big">結果はLINEで受け取る</h2>
+                ${gateTeaser()}
                 <p class="text-body" style="margin-bottom:24px;">
                     LINEアプリが開きます。<br>
                     全${QUESTIONS.length}問の回答は自動で引き継がれます。
@@ -518,7 +513,7 @@
             link.removeAttribute("aria-disabled");
             link.textContent = state.lineVerified
                 ? "LINE確認済み（下のボタンから結果を見る）"
-                : "LINEで友だち追加して結果を見る";
+                : "LINEで友だち追加してキャラを見る";
             updateRetryVisibility();
         }
 
@@ -679,31 +674,65 @@
         return String(name || "mobby-result").replace(/[\\/:*?"<>|]/g, "_");
     }
 
-    function buildResultShareUrl(code) {
+    function meterMarkup(meter, locked = false) {
+        if (!meter) return "";
+        const { score, comparison, line } = meter;
+        const mystery = `
+            <svg class="oshi-mystery" viewBox="0 0 130 116" role="img" aria-label="あなたのモビーはまだ秘密">
+                <ellipse cx="65" cy="108" rx="42" ry="5" fill="#dfc7e4"/>
+                <path fill="#52395f" d="M34 17Q45 11 64 13T94 17Q108 20 107 39L106 61Q122 54 122 65Q121 75 105 78Q104 89 97 91L96 100Q95 109 82 106Q75 105 76 95H54Q55 109 42 107Q31 107 32 98L31 90Q23 85 23 78Q8 74 8 64Q10 54 23 61L22 40Q22 21 34 17Z"/>
+                <path fill="none" stroke="white" stroke-width="8" stroke-linecap="round" d="M51 44C51 26 82 26 79 44C77 54 65 52 65 63"/>
+                <circle cx="65" cy="76" r="5" fill="white"/>
+                <path fill="#e8972a" d="M15 19L18 28L26 31L18 34L15 43L12 34L4 31L12 28Z"/>
+                <path fill="#e55393" d="M108 3L112 13L122 17L112 20L108 31L104 20L94 17L104 13Z"/>
+            </svg>`;
+        return `
+            <section class="oshi-meter" aria-label="推し活依存度">
+                <div class="oshi-reading">
+                    <div>
+                        <p>推し活依存度</p>
+                        <strong>${score}<small>%</small></strong>
+                    </div>
+                    ${locked ? mystery : ""}
+                </div>
+                <div class="oshi-track" role="meter" aria-label="推し活依存度" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${score}" aria-valuetext="${score}%">
+                    <div style="width:${score}%"></div>
+                </div>
+                <p class="oshi-stat">${escapeHtml(comparison)}</p>
+                <p class="oshi-quote">「${escapeHtml(line)}」</p>
+                <details>
+                    <summary>この数字の見方</summary>
+                    <p>24問のうち、通知への反応や日々の習慣、推しの楽しみ方に関する11問を使ったお楽しみスコアです。医学的な診断には使えません。</p>
+                    <p>7つの選択肢を同じ確率で選ぶと仮定した計算です。同点を含めて上位5%以内ならその割合を切り上げて表示し、それ以外では同点の割合を表示します。実際の回答者の順位ではありません。</p>
+                </details>
+            </section>`;
+    }
+
+    function gateTeaser() {
+        if (!hasAllAnswers()) return "";
+        const meter = StanMeter.measure(computeResult().code, state.answers);
+        return `
+            <h2 class="oshi-teaser-title">あなたの推し活、どこまで沼？</h2>
+            ${meterMarkup(meter, true)}
+            <p class="oshi-unlock">あなたは16タイプのどのモビー？</p>
+            <p class="oshi-reveal">LINEで友だち追加して、キャラと相性をチェック。</p>`;
+    }
+
+    function buildResultShareUrl(code, meter) {
         if (!code) return CANONICAL_URL;
-        return `${CANONICAL_URL}?result=${encodeURIComponent(code)}`;
+        return `${CANONICAL_URL}?result=${encodeURIComponent(code)}${meter ? "&score=" + meter.score : ""}`;
     }
 
-    function buildShareXText(ch, code) {
-        const displayName = ch.displayName || ch.name;
-        const cleanTag = displayName.replace(/\s+/g, "");
-        const hookLine = ch.aruaru && Array.isArray(ch.aruaru) && ch.aruaru[0]
-            ? `あるある：${ch.aruaru[0]}`
-            : (ch.confidence || ch.summary || ch.hook || "");
-        const shortHook = hookLine.length > 52 ? `${hookLine.slice(0, 51)}…` : hookLine;
+    function shareMessage(ch, meter) {
+        const title = ch.displayName || ch.name;
+        if (!meter) return `私の推し活タイプは【${title}】でした！`;
         return [
-            `私の推し活タイプは【${displayName}（${code}）】でした！🎤✨`,
-            `「${ch.catch}」`,
-            shortHook ? `💬 ${shortHook}` : "",
-            "",
-            "あなたの推し活タイプも診断して教えて👇",
-            `#推し活モビー診断 #16stan #${cleanTag}`
-        ].filter((line, idx, arr) => line !== "" || (idx > 0 && arr[idx - 1] !== "")).join("\n");
-    }
-
-    function buildShareLineText(ch, code) {
-        const displayName = ch.displayName || ch.name;
-        return `推し活モビー診断やってみたら【${displayName}（${code}）】だった！🎤✨\n「${ch.catch}」\nあなたもやって結果見せて〜！`;
+            `私の推し活依存度、${meter.score}%${meter.score >= 80 ? 'もあった…！' : 'でした🫶'}`,
+            `「${meter.line}」`,
+            `【${title}】`,
+            meter.comparison,
+            "みんなは何%？"
+        ].join("\n");
     }
 
     function buildLineAppShareUrl(shareText, shareUrl = "") {
@@ -730,7 +759,7 @@
     }
 
     // WebPをCanvas経由でPNG Blobへ変換（Instagram/TikTok/ギャラリー互換性向上）
-    async function fetchAsPngOrOriginalBlob(imagePath, title, code) {
+    async function fetchAsPngOrOriginalBlob(imagePath, title, code, meter) {
         const response = await fetch(imagePath);
         if (!response.ok) throw new Error(`Image fetch failed: ${response.status}`);
         const originalBlob = await response.blob();
@@ -755,18 +784,43 @@
             gradient.addColorStop(1, "#e8e4ff");
             ctx.fillStyle = gradient;
             ctx.fillRect(0, 0, canvas.width, canvas.height);
-            const scale = Math.min(960 / img.width, 1060 / img.height);
+            const scale = Math.min(810 / img.width, 810 / img.height);
             const w = img.width * scale, h = img.height * scale;
-            ctx.drawImage(img, 540 - w / 2, 890 - h / 2, w, h);
+            ctx.save();
+            if (ctx.roundRect) {
+                ctx.beginPath();
+                ctx.roundRect(540 - w / 2, 625 - h / 2, w, h, 48);
+                ctx.clip();
+            }
+            ctx.drawImage(img, 540 - w / 2, 625 - h / 2, w, h);
+            ctx.restore();
             ctx.textAlign = "center";
             ctx.fillStyle = "#543658";
-            ctx.font = "bold 54px sans-serif";
-            ctx.fillText("推し活モビー診断", 540, 230);
-            ctx.fillText(code, 540, 1510);
-            ctx.font = "bold 76px sans-serif";
-            ctx.fillText(title, 540, 1640, 990);
-            ctx.font = "42px sans-serif";
-            ctx.fillText("mobby.online / 16stan", 540, 1790);
+            ctx.font = "bold 48px sans-serif";
+            ctx.fillText("推し活モビー診断  /  " + code, 540, 155);
+            ctx.font = "bold 66px sans-serif";
+            ctx.fillText(title, 540, 1140, 960);
+            if (meter) {
+                ctx.fillStyle = "#a52968";
+                ctx.font = "bold 56px sans-serif";
+                ctx.fillText("推し活依存度", 540, 1260);
+                ctx.font = "900 148px sans-serif";
+                ctx.fillText(meter.score + "%", 540, 1410);
+                ctx.fillStyle = "#ffffff";
+                ctx.fillRect(135, 1460, 810, 36);
+                const ink = ctx.createLinearGradient(135, 0, 945, 0);
+                ink.addColorStop(0, "#8a51ce");
+                ink.addColorStop(1, "#f23f88");
+                ctx.fillStyle = ink;
+                ctx.fillRect(135, 1460, 810 * meter.score / 100, 36);
+                ctx.fillStyle = "#543658";
+                ctx.font = "bold 40px sans-serif";
+                ctx.fillText(meter.comparison, 540, 1576, 930);
+                ctx.font = "bold 50px sans-serif";
+                ctx.fillText("「" + meter.line + "」", 540, 1700, 970);
+            }
+            ctx.font = "36px sans-serif";
+            ctx.fillText("mobby.online/16stan", 540, 1810);
             URL.revokeObjectURL(objectUrl);
             const pngBlob = await new Promise(resolve => canvas.toBlob(resolve, "image/png"));
             if (pngBlob) {
@@ -778,10 +832,9 @@
         return { blob: originalBlob, ext: "webp", mime: originalBlob.type || "image/webp" };
     }
 
-    async function shareImageFileOnMobile(imagePath, fileBaseName, code) {
+    async function shareImageFileOnMobile({ blob, ext, mime }, fileBaseName) {
         if (typeof navigator.share !== "function" || typeof File !== "function") return false;
         try {
-            const { blob, ext, mime } = await fetchAsPngOrOriginalBlob(imagePath, fileBaseName, code);
             const file = new File([blob], `${sanitizeDownloadName(fileBaseName)}-sns.${ext}`, { type: mime });
             const shareData = { files: [file], title: `${fileBaseName} SNS投稿用画像` };
             if (typeof navigator.canShare === "function" && !navigator.canShare(shareData)) return false;
@@ -941,7 +994,7 @@
                 <h2 class="big">あなたの推し活スタイルは？</h2>
                 <p class="text-body" style="max-width:520px;margin:0 auto 20px;line-height:1.8;">
                     ${total}問の質問に直感で答えるだけ！<br>
-                    4つの軸から、あなたの推し活タイプを全16キャラで診断します✨
+                    4つの軸から、あなたの推し活タイプを全16キャラで診断します✨<br>あなたの推し活依存度は何％？
                 </p>
                 <div style="display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin:0 auto 20px;max-width:480px;font-size:12px;color:var(--text-sub);">
                     <span style="padding:5px 12px;border-radius:999px;background:var(--surface2);border:1px solid var(--line);">⏱ 所要時間：約3〜5分</span>
@@ -1027,14 +1080,17 @@
         }
         const displayName = escapeHtml(ch.displayName || ch.name);
         const summaryText = escapeHtml(ch.summary || ch.hook || "");
+        const rawScore = new URLSearchParams(location.search).get("score");
+        const meter = /^(?:100|[1-9]?[0-9])$/.test(rawScore) ? StanMeter.describe(code, Number(rawScore)) : null;
         app.innerHTML = `
             <div class="panel result-hero fade-in" style="text-align:center;">
                 <p class="kicker">友達の診断結果がシェアされました ✨</p>
-                <h2 class="big" style="font-size:26px;">🎤 ${displayName}</h2>
+                <h2 class="big">${displayName}</h2>
                 <p style="font-family:monospace;color:var(--text-sub);font-size:13px;margin-bottom:14px;">${escapeHtml(code)}</p>
                 <div class="char-image-placeholder">
                     <img src="${getCharImagePath(ch)}" alt="${displayName}" width="240" height="240" decoding="async">
                 </div>
+                ${meterMarkup(meter)}
                 <p style="font-size:17px;font-weight:700;color:var(--accent);margin:14px 0 8px;">${escapeHtml(ch.catch)}</p>
                 <p class="text-body" style="max-width:520px;margin:0 auto 22px;">${summaryText}</p>
                 <div style="display:flex;flex-direction:column;align-items:center;gap:10px;">
@@ -1155,7 +1211,7 @@
                 <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;margin-top:20px;">
                     ${state.page > 0 ? `<button type="button" id="btnPrev">← 前へ</button>` : `<div></div>`}
                     ${isLast
-                        ? `<button type="button" class="primary" id="btnFinish">あと1ステップで結果へ →</button>`
+                        ? `<button type="button" class="primary" id="btnFinish">推し活依存度を見る →</button>`
                         : `<button type="button" class="primary" id="btnNext">次へ →</button>`}
                 </div>
             </div>
@@ -1308,7 +1364,7 @@
                         class="age-option${selected ? " is-selected" : ""}"
                         data-age="${escapeHtml(age)}"
                         aria-pressed="${selected ? "true" : "false"}"
-                        style="padding:10px 14px;min-height:44px;border-radius:12px;border:2px solid ${selected ? "var(--accent)" : "var(--line)"};background:${selected ? "rgba(232,106,175,0.18)" : "var(--surface2)"};color:${selected ? "var(--accent)" : "var(--text-main)"};font-size:13px;font-weight:${selected ? "700" : "500"};cursor:pointer;transition:all 0.2s;font-family:var(--font-main);">
+                        style="border-radius:12px;border:2px solid ${selected ? "var(--accent)" : "var(--line)"};background:${selected ? "rgba(232,106,175,0.18)" : "var(--surface2)"};color:${selected ? "var(--accent)" : "var(--text-main)"};font-size:13px;font-weight:${selected ? "700" : "500"};cursor:pointer;transition:all 0.2s;font-family:var(--font-main);">
                     ${escapeHtml(age)}
                 </button>
             `;
@@ -1323,57 +1379,32 @@
 
         app.innerHTML = `
             <div class="panel fade-in" style="text-align:center;">
-                <p class="kicker">あと少し！</p>
-                <h2 class="big">結果を受け取る</h2>
-                <p class="text-body" style="margin-bottom:20px;">
-                    ${QUESTIONS.length}問、答えてくれてありがとう！<br>
-                    簡単なプロフィールを選ぶと、あなた専用の結果ページが完成します✨
-                </p>
+                ${gateTeaser()}
                 ${webViewBanner}
-                <div style="max-width:380px;margin:0 auto;text-align:left;">
-                    <label for="inName" style="display:block;font-size:12px;font-weight:700;color:var(--text-sub);margin-bottom:6px;">
-                        ニックネーム（任意・結果画面にお名前が入ります）
-                    </label>
-                    <input id="inName"
-                           type="text"
-                           autocomplete="nickname"
-                           maxlength="24"
-                           placeholder="例）はるか（未入力でもOK）"
-                           value="${escapeHtml(state.profile.name)}"
-                           style="width:100%;padding:12px 16px;border-radius:12px;border:1px solid var(--line);background:var(--surface2);color:var(--text-main);font-size:15px;margin-bottom:16px;font-family:var(--font-main);box-sizing:border-box;">
-
+                <div class="oshi-form">
                     <div id="inAgeLabel" style="font-size:12px;font-weight:700;color:var(--text-sub);margin-bottom:8px;">
                         年代（必須）
                     </div>
                     <input type="hidden" id="inAge" value="${escapeHtml(currentAge)}">
-                    <div id="inAgeOptions" role="radiogroup" aria-labelledby="inAgeLabel" style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:16px;">
+                    <div id="inAgeOptions" role="radiogroup" aria-labelledby="inAgeLabel">
                         ${ageChipHtml}
                     </div>
 
-                    <label id="consentWrap" style="display:flex;gap:10px;align-items:flex-start;font-size:12px;color:var(--text-sub);margin-bottom:20px;cursor:pointer;line-height:1.6;">
-                        <input id="inConsent" type="checkbox" ${state.consent ? "checked" : ""} style="margin-top:3px;min-width:18px;min-height:18px;">
+                    <details ${state.profile.name ? "open" : ""}>
+                        <summary>ニックネームを入れる（任意）</summary>
+                        <input id="inName" type="text" aria-label="ニックネーム" autocomplete="nickname"
+                               maxlength="24" placeholder="例）はるか" value="${escapeHtml(state.profile.name)}"
+                               style="width:100%;padding:12px;border-radius:12px;border:1px solid var(--line);font-size:16px;">
+                    </details>
+
+                    <label id="consentWrap">
+                        <input id="inConsent" type="checkbox" ${state.consent ? "checked" : ""}>
                         <span>診断精度の改善のため、回答・年代・入力したニックネームと診断結果の保存に同意します。</span>
                     </label>
 
-                    <div style="display:flex;align-items:center;gap:12px;margin-bottom:12px;padding:12px;border-radius:14px;background:var(--surface2);border:1px solid var(--line);">
-                        <img src="${getMatsuruIconPath()}" alt="マツルモビー" width="60" height="60" decoding="async" style="flex:none;border-radius:50%;background:white;object-fit:cover;">
-                        <div style="font-size:13px;line-height:1.65;">
-                            <strong>マツルモビーだよ！</strong><br>
-                            推し活のこと、<span style="white-space:nowrap;">LINEで楽しく話そう！</span><br>
-                            <span style="font-size:11px;color:var(--text-sub);">LINEで話せる推し活好きのAI</span>
-                        </div>
-                    </div>
-
-                    <p id="lineInstructions" style="font-size:13px;color:var(--text-sub);line-height:1.7;text-align:center;margin:0 0 12px;">
-                        マツルモビーを友だち追加して戻ってくると、<br>
-                        診断結果が自動で表示されます。
-                    </p>
-
-                    <a id="btnLineCheck"
-                       target="_blank"
-                       rel="noopener"
-                       style="display:block;padding:14px;border-radius:999px;background:#06c755;color:#fff;font-size:15px;font-weight:700;text-align:center;text-decoration:none;cursor:pointer;">
-                        LINEで友だち追加して結果を見る
+                    <p id="lineInstructions">マツルモビーを追加後、この画面に戻ってね。</p>
+                    <a id="btnLineCheck" target="_blank" rel="noopener">
+                        LINEで友だち追加してキャラを見る
                     </a>
 
                     <p id="gateStatus" role="status" aria-live="polite" style="display:none;color:var(--text-sub);font-size:13px;margin:12px 0 0;text-align:center;line-height:1.6;"></p>
@@ -1646,9 +1677,10 @@
         const keyBackPath = getKeyBackImagePath();
         const snsImagePaths = { webp: imgPath };
 
-        const shareUrl = buildResultShareUrl(code);
-        const shareXText = buildShareXText(ch, code);
-        const shareLineText = buildShareLineText(ch, code);
+        const meter = hasAllAnswers() ? StanMeter.measure(code, state.answers) : null;
+        const shareUrl = buildResultShareUrl(code, meter);
+        const shareLineText = shareMessage(ch, meter);
+        const shareXText = shareLineText + "\n#推し活モビー診断 #推し活依存度";
         const xIntentUrl = `https://twitter.com/intent/tweet?text=${encodeURIComponent(shareXText)}&url=${encodeURIComponent(shareUrl)}`;
         const lineShareHref = getPreferredLineShareUrl(shareLineText, shareUrl);
         const lineShareTarget = getPreferredLineShareTarget();
@@ -1753,7 +1785,7 @@
                 <!-- Zone 1: ファーストビュー＆最上部即シェア -->
                 <section class="panel result-hero" aria-label="診断結果">
                     <p class="kicker">${escapeHtml(heroKicker)}</p>
-                    <h2 class="big" style="font-size:28px;">🎤 ${escapeHtml(displayName)}</h2>
+                    <h2 class="big">${escapeHtml(displayName)}</h2>
                     <div style="display:inline-flex;align-items:center;gap:8px;margin-bottom:16px;">
                         <span style="font-family:monospace;color:var(--text-sub);font-size:13px;font-weight:700;">${escapeHtml(code)}</span>
                         <button type="button" id="btnResultTypeGuide" style="font-size:11px;padding:4px 10px;border-radius:999px;">
@@ -1763,6 +1795,7 @@
                     <div class="char-image-placeholder">
                         <img src="${imgPath}" alt="${escapeHtml(displayName)}" width="280" height="280" decoding="async" onerror="this.parentElement.textContent='画像を準備中です'">
                     </div>
+                    ${meterMarkup(meter)}
                     <p style="font-size:18px;font-weight:700;color:var(--accent);margin:16px 0 8px;">${escapeHtml(ch.catch)}</p>
                     <p class="text-body" style="max-width:560px;margin:0 auto 18px;line-height:1.8;">${escapeHtml(heroSummary)}</p>
 
@@ -1943,13 +1976,14 @@
                 };
 
                 try {
-                    const { blob, ext } = await fetchAsPngOrOriginalBlob(imgPath, displayName, code);
+                    const fileData = await fetchAsPngOrOriginalBlob(imgPath, displayName, code, meter);
+                    const { blob, ext } = fileData;
                     const blobUrl = URL.createObjectURL(blob);
                     preview.src = blobUrl;
 
                     if (isIOSLikeDevice()) {
                         hint.textContent = "共有シートを開きます。「画像を保存」または下の画像を長押しして保存してください。";
-                        const shared = await shareImageFileOnMobile(snsImagePaths.webp, displayName, code);
+                        const shared = await shareImageFileOnMobile(fileData, displayName);
                         if (shared) {
                             hint.textContent = "共有シートで「画像を保存」を選ぶと写真アプリに保存されます（うまくいかない場合は下の画像を長押し保存）。";
                         } else {

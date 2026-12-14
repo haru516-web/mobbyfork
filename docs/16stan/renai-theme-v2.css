@@ -277,7 +277,6 @@ header > div:last-child {
   align-items: center;
 }
 
-header .nav,
 header > div:last-child > div {
   display: contents !important;
 }
@@ -1728,5 +1727,229 @@ footer {
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
+  }
+}
+
+/* 推し活依存度。ゲートと結果画面で同じ目盛りを使う。 */
+.oshi-teaser-title,
+.oshi-unlock,
+.oshi-reveal,
+.oshi-meter p {
+  margin: 0;
+}
+
+.oshi-teaser-title {
+  font-size: clamp(16px, 4.4vw, 21px);
+  font-weight: 800;
+}
+
+.oshi-meter {
+  --meter-ink: #9b2363;
+  margin: 12px auto;
+  max-width: 450px;
+  padding: 16px clamp(12px, 4vw, 28px) 8px;
+  background: radial-gradient(circle at 85% 12%, #fffdf4, transparent 32%),
+              linear-gradient(135deg, #fff0f5, #fbf5ff 85%);
+  border: 1px solid #f1cde2;
+  border-radius: 22px;
+  box-shadow: inset 0 0 0 4px #ffffff99, 0 8px 18px #9a26610a;
+  color: #482f51;
+  text-align: center;
+}
+
+.oshi-reading {
+  display: flex;
+  align-items: center;
+  justify-content: space-evenly;
+  line-height: 1.1;
+}
+
+.oshi-reading p {
+  font-size: 16px;
+  font-weight: 800;
+  letter-spacing: .03em;
+}
+
+.oshi-reading strong {
+  display: block;
+  font: 900 clamp(56px, 16vw, 78px)/1.04 var(--font-main);
+  letter-spacing: -.055em;
+  color: var(--meter-ink);
+  font-variant-numeric: tabular-nums;
+}
+
+.oshi-reading small {
+  margin-left: 4px;
+  font-size: .45em;
+}
+
+.oshi-mystery {
+  width: min(40%, 128px);
+  transform: rotate(6deg);
+}
+
+.oshi-track {
+  height: 16px;
+  margin: 12px auto;
+  border-radius: 50px;
+  overflow: hidden;
+  background: #e7d9eb;
+  box-shadow: inset 0 2px 3px #52255017;
+}
+
+.oshi-track > div {
+  height: 100%;
+  background: linear-gradient(90deg, #8552c6, #e24e96 78%, #f96782);
+  border-radius: inherit;
+  transform-origin: left;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .oshi-track > div { animation: oshi-fill .85s cubic-bezier(.22,.7,.3,1); }
+}
+
+@keyframes oshi-fill {
+  from { transform: scaleX(0); }
+  to { transform: scaleX(1); }
+}
+
+.oshi-meter .oshi-stat {
+  width: fit-content;
+  margin-inline: auto;
+  padding: 4px 10px;
+  background: white;
+  color: var(--meter-ink);
+  font-size: clamp(11px, 3.2vw, 14px);
+  font-weight: 800;
+  border-radius: 18px;
+  text-wrap: balance;
+}
+
+.oshi-meter .oshi-quote {
+  padding: 10px 0 4px;
+  font-size: clamp(14px, 3.6vw, 17px);
+  font-weight: 700;
+  text-wrap: balance;
+  line-break: strict;
+}
+
+.oshi-meter details {
+  color: var(--text-sub);
+  font-size: 12px;
+}
+
+.oshi-meter summary {
+  cursor: pointer;
+  padding: 5px;
+}
+
+.oshi-meter details p {
+  margin-top: 6px;
+  text-align: left;
+}
+
+.oshi-unlock {
+  font-size: 16px;
+  font-weight: 800;
+  color: var(--accent-strong);
+}
+
+.oshi-reveal {
+  margin: 4px 0 12px;
+  font-size: 13px;
+  line-height: 1.65;
+  text-wrap: balance;
+}
+
+.oshi-form {
+  margin: 0 auto;
+  text-align: left;
+  max-width: 420px;
+}
+
+.oshi-form #inAgeOptions {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px;
+  margin: 4px 0 12px;
+}
+
+@media (max-width: 365px) {
+  .oshi-form #inAgeOptions { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+
+.oshi-form #inAgeOptions button {
+  padding: 6px 1px;
+  font-size: 12px;
+  min-height: 44px;
+}
+
+.oshi-form #lineInstructions {
+  color: var(--text-sub);
+  text-align: center;
+  margin: 0 auto 10px;
+  font-size: 12px;
+}
+
+.oshi-form #btnLineCheck {
+  display: block;
+  cursor: pointer;
+  padding: 14px 4px;
+  background: #008448;
+  color: white;
+  border-radius: 999px;
+  font-size: 15px;
+  font-weight: 800;
+  text-align: center;
+  box-shadow: 0 4px 0 #005e34;
+}
+
+.oshi-form #btnLineCheck:hover {
+  background: #006d3b;
+}
+
+.oshi-form #btnLineCheck[aria-disabled="true"] {
+  box-shadow: none;
+  background: #557968;
+}
+
+.oshi-form > details {
+  font-size: 13px;
+  margin: -4px 0 6px;
+  color: var(--text-sub);
+}
+
+.oshi-form > details summary {
+  cursor: pointer;
+  padding: 6px 0;
+}
+
+.oshi-form #consentWrap {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  color: var(--text-sub);
+  font-size: 12px;
+  line-height: 1.65;
+  margin: 0 0 12px;
+  cursor: pointer;
+}
+
+.oshi-form #inConsent {
+  margin: 1px 0;
+  flex: 0 0 20px;
+  height: 20px;
+  accent-color: var(--accent);
+}
+
+@media (max-width: 600px) {
+  .result-hero .char-image-placeholder {
+    width: min(59vw, 244px);
+    margin: 0 auto 12px;
+  }
+  .result-hero h2.big {
+    font-size: clamp(18px, 5.6vw, 24px);
+    text-wrap: balance;
+    margin-bottom: 8px;
   }
 }
