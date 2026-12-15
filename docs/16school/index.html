@@ -3793,13 +3793,12 @@ gateSubmitButton.onclick = async () => {
                 <img src="${getImagePath(res.code, isFemale)}" alt="${char.name}" onerror="this.style.display='none'; this.parentElement.querySelector('span').style.display='block';">
                 <span style="display:none;">ここにキャラクター画像が入ります</span> 
              </div>
+            <div id="line-ai-mobby-cta" style="margin-bottom:20px" data-line-ai-mobby-cta data-diagnosis="${encodeURIComponent(JSON.stringify(lineAiDiagnosisPayload))}"></div>
              
              <div style="display:inline-block; background:#f0f0f5; padding:6px 16px; border-radius:20px; font-size:12px; font-family:monospace; color:#86868b;">
                TYPE: ${res.code}
              </div>
           </div>
-
-          <div id="line-ai-mobby-cta" data-line-ai-mobby-cta data-diagnosis="${encodeURIComponent(JSON.stringify(lineAiDiagnosisPayload))}"></div>
 
           <div style="margin-top:40px;">
             <p class="kicker" style="margin-bottom:16px;">4つの軸の傾向</p>

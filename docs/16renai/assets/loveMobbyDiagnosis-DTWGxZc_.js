@@ -732,16 +732,16 @@ const _='data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg" width="800
     </div>
   `}function ve(e){const n=e.result||null,t=n!=null&&n.resultCode&&c[n.resultCode]?n:T(h,e.answers||{}),o=c[t.resultCode]||t.resultType,r=H(t),a=m(o),i=$(o),s=resultBg(o);return`
     <section class="love-diagnosis love-diagnosis--result" style="--love-result-bg: url('${s}')">
-      <article class="love-result-hero">
-        <div class="love-result-hero__media">
-          <div class="love-result-hero__image">
-            ${a?`<img src="${a}" alt="${o.characterName}" loading="lazy" decoding="async" fetchpriority="low" />`:""}
-          </div>
-        </div>
+      <article class="love-result-hero" style="grid-template-columns:minmax(0,1fr)">
         <div class="love-result-hero__copy">
           <p class="love-diagnosis__eyebrow">result ${t.resultCode}</p>
           <h3>${o.typeName}<span class="love-result-code">${t.resultCode}</span></h3>
           <p>${o.shortCopy}</p>
+        </div>
+        <div class="love-result-hero__media" style="justify-items:center;max-width:240px;justify-self:center">
+          <div class="love-result-hero__image">
+            ${a?`<img src="${a}" alt="${o.characterName}" loading="lazy" decoding="async" fetchpriority="low" />`:""}
+          </div>
         </div>
       </article>
       <div id="line-ai-mobby-cta" data-line-ai-mobby-cta data-diagnosis="${encodeURIComponent(JSON.stringify({source:"16renai",sourceLabel:"恋愛モビー診断",resultId:t.resultCode,resultName:o.typeName,resultSummary:o.shortCopy||"",traits:[...r.tendency,...r.needs].filter(Boolean).slice(0,8),detailSections:[{title:"恋の傾向",body:r.tendency.join(" / ")},{title:"満たされること",body:r.needs.join(" / ")}].filter(e=>e.body),pagePath:"/16renai/",createdAt:new Date().toISOString()}))}"></div>
