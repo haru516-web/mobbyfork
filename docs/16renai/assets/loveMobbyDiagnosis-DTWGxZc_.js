@@ -732,19 +732,19 @@ const _='data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg" width="800
     </div>
   `}function ve(e){const n=e.result||null,t=n!=null&&n.resultCode&&c[n.resultCode]?n:T(h,e.answers||{}),o=c[t.resultCode]||t.resultType,r=H(t),a=m(o),i=$(o),s=resultBg(o);return`
     <section class="love-diagnosis love-diagnosis--result" style="--love-result-bg: url('${s}')">
-      <article class="love-result-hero">
-        <div class="love-result-hero__media">
-          <div class="love-result-hero__image">
-            ${a?`<img src="${a}" alt="${o.characterName}" loading="lazy" decoding="async" fetchpriority="low" />`:""}
-          </div>
-        </div>
+      <article class="love-result-hero" style="grid-template-columns:minmax(0,1fr)">
         <div class="love-result-hero__copy">
           <p class="love-diagnosis__eyebrow">result ${t.resultCode}</p>
           <h3>${o.typeName}<span class="love-result-code">${t.resultCode}</span></h3>
           <p>${o.shortCopy}</p>
         </div>
+        <div class="love-result-hero__media" style="justify-items:center;max-width:240px;justify-self:center">
+          <div class="love-result-hero__image">
+            ${a?`<img src="${a}" alt="${o.characterName}" loading="lazy" decoding="async" fetchpriority="low" />`:""}
+          </div>
+        </div>
       </article>
-      <div id="line-ai-mobby-cta" data-line-ai-mobby-cta data-diagnosis="${encodeURIComponent(JSON.stringify({source:"16renai",sourceLabel:"恋愛モビー診断",resultId:t.resultCode,resultName:o.typeName,resultSummary:o.shortCopy||"",traits:[...r.tendency,...r.needs].filter(Boolean).slice(0,8),detailSections:[{title:"恋の傾向",body:r.tendency.join(" / ")},{title:"満たされること",body:r.needs.join(" / ")}].filter(e=>e.body),pagePath:"/16renai/",createdAt:new Date().toISOString()}))}"></div>
+      <div id="line-ai-mobby-cta" data-card="${encodeURIComponent(JSON.stringify({number:Object.keys(c).indexOf(t.resultCode)+1,line:o.shortCopy,footer:r.match,badge:'恋愛タイプ',axes:oe(t.axisScores).map(a=>({key:a.axis,left:a.leftLabel,right:a.rightLabel,leftPct:a.leftRatio,rightPct:a.rightRatio}))}))}" data-line-ai-mobby-cta data-diagnosis="${encodeURIComponent(JSON.stringify({source:"16renai",sourceLabel:"恋愛モビー診断",resultId:t.resultCode,resultName:o.typeName,resultSummary:o.shortCopy||"",traits:[...r.tendency,...r.needs].filter(Boolean).slice(0,8),detailSections:[{title:"恋の傾向",body:r.tendency.join(" / ")},{title:"満たされること",body:r.needs.join(" / ")}].filter(e=>e.body),pagePath:"/16renai/",createdAt:new Date().toISOString()}))}"></div>
       ${i?`
         <section class="love-share-card-inline" aria-label="共有カード">
           <img src="${i}" alt="${o.typeName} share card" loading="lazy" decoding="async" fetchpriority="low" />
@@ -809,7 +809,6 @@ const _='data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg" width="800
         <section><h4>恋愛傾向</h4>${r.tendency.map(s=>`<p>${s}</p>`).join("")}</section>
         <section><h4>好きな人に求めやすいこと</h4><ul>${r.needs.map(s=>`<li>${s}</li>`).join("")}</ul></section>
         <section><h4>しんどくなりやすい場面</h4><ul>${r.strain.map(s=>`<li>${s}</li>`).join("")}</ul></section>
-        <section style="text-align:center;background:linear-gradient(135deg,#fff0f6,#ffe4ef);border:1px solid rgba(255,128,171,0.35);"><span style="display:inline-flex;align-items:center;justify-content:center;gap:8px;"><img src="../carousel/after/mobby_gal_toka.webp" alt="もびち" loading="lazy" decoding="async" style="width:64px;height:64px;object-fit:contain;border:0;"><a href="https://px.a8.net/svt/ejp?a8mat=4B3YV8+F171O2+4GRI+BW8O2&a8ejpredirect=https%3A%2F%2Fstore.fits-japan.com%2Fshop%2Fproduct_categories%2Fpuananala" rel="nofollow" style="color:#d63384;font-family:'M PLUS Rounded 1c','Hiragino Maru Gothic ProN','Yu Gothic',sans-serif;font-weight:800;text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:4px;">あなたにおすすめの香水を見つける</a></span><p style="margin:8px 0 0;font-size:11px;color:#000;">このリンクには広告が含まれます</p><img border="0" width="1" height="1" src="https://www16.a8.net/0.gif?a8mat=4B3YV8+F171O2+4GRI+BW8O2" alt=""></section>
         <section><h4>相性がいい相手</h4><p>${r.match}</p></section>
         ${M(r.affirmation)}
       </div>
@@ -826,7 +825,16 @@ const _='data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg" width="800
           ${B("returnLeft")}
         </button>
         <div>
-          <p class="page-header__mini">diagnosis</p>
+          <details class="diagnosis-switch">
+            <summary>診断一覧</summary>
+            <nav id="titleMenu" aria-label="診断一覧">
+              <a href="/16school/">学校モビー診断</a>
+              <a href="/16love/">メンヘラモビー診断</a>
+              <a href="/16stan/">推し活モビー診断</a>
+              <a href="/16renai/" aria-current="page">恋愛モビー診断</a>
+              <a href="/16night/">夜職モビー診断</a>
+            </nav>
+          </details>
           <h2 class="page-header__title">恋愛モビー診断</h2>
         </div>
       </header>
@@ -839,5 +847,13 @@ const _='data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg" width="800
       </div>
     </section>
   `}export{c as R,Ae as a,ce as b,re as c,me as d,fe as e,k as f,B as g,m as h,x as i,ge as j,ke as r,Ce as w};
+
+export function quizStatus() {
+    const state = re();
+    const axes = T(h, state.answers).axisScores;
+    const sides = Object.fromEntries(Object.entries(axes).map(([key, axis]) =>
+        [key, axis.direction === 'left' ? 'L' : 'R']));
+    return {questions: ie(state), page: state.page, pageSize: g, answers: state.answers, sides};
+}
 
 

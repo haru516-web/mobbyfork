@@ -169,6 +169,10 @@ function computeResult() {
 }
 
 const app = document.getElementById("app");
+document.addEventListener('DOMContentLoaded', () => window.MobbyQuiz?.connect(app, 'love', () => ({
+    questions: getShuffledQuestions(), page: state.page, pageSize: PAGE_SIZE,
+    answers: state.answers, sides: computeResult().hard
+})));
 document.getElementById("btnReset").onclick = () => { if (confirm("最初からやり直しますか？")) resetState(); };
 document.getElementById("btnTypeGuide").onclick = () => { showTypeGuideModal(); };
 
@@ -218,8 +222,8 @@ function renderQuiz() {
     const qh = cqs.map((q, i) => { const v = state.answers[q.id]; return `<div class="qCard fade-in" style="animation-delay:${i * 0.05}s"><div class="kicker" style="color:var(--text-sub);margin-bottom:4px;">Q${start + i + 1}</div><p class="qText">${q.text}</p><div class="likert7"><div class="likert-labels"><span class="left">とても当てはまる</span><span class="right">全く当てはまらない</span></div><div class="likert-buttons">${[1, 2, 3, 4, 5, 6, 7].map(n => { const s = n <= 3 ? "left" : (n === 4 ? "mid" : "right"); const sel = v === n ? "selected" : ""; return `<button type="button" class="likert-btn ${s} ${sel}" data-i="${n}" data-qid="${q.id}" data-val="${n}"></button>`; }).join("")}</div></div></div>`; }).join("");
     app.innerHTML = `<div class="panel"><div class="progress-wrap"><div class="progress-meta"><span>進行状況</span><span>${prog}%</span></div><div class="progress-track"><div class="progress-fill" style="width:${prog}%"></div></div></div><div style="margin-top:30px;">${qh}</div><div style="display:flex;justify-content:space-between;margin-top:30px;"><button id="btnPrev" ${state.page === 0 ? "disabled" : ""}>戻る</button><button class="primary" id="btnNext">${state.page === tp - 1 ? "結果を見る" : "次へ"}</button></div></div>`;
     cqs.forEach(q => { document.querySelectorAll(`button.likert-btn[data-qid="${q.id}"]`).forEach(btn => { btn.onclick = () => { state.answers[q.id] = parseInt(btn.dataset.val); document.querySelectorAll(`button.likert-btn[data-qid="${q.id}"]`).forEach(b => b.classList.remove("selected")); btn.classList.add("selected"); saveState(); const p = Math.round((Object.keys(state.answers).length / sq.length) * 100); document.querySelector(".progress-fill").style.width = p + "%"; document.querySelector(".progress-meta span:last-child").innerText = p + "%"; }; }); });
-    document.getElementById("btnPrev").onclick = () => { state.page--; render(); };
-    document.getElementById("btnNext").onclick = () => { const m = cqs.find(q => !state.answers[q.id]); if (m) { alert("まだ回答していない項目があります"); return; } if (state.page < tp - 1) { state.page++; render(); } else { if (isRegistered()) { state.step = "result"; } else { state.step = "gate"; } render(); } };
+    document.getElementById("btnPrev").onclick = () => { state.page--; saveState(); render(); };
+    document.getElementById("btnNext").onclick = () => { const m = cqs.find(q => !state.answers[q.id]); if (m) { alert("まだ回答していない項目があります"); return; } if (state.page < tp - 1) { state.page++; saveState(); render(); } else { if (isRegistered()) { state.step = "result"; } else { state.step = "gate"; } render(); } };
 }
 
 function renderGate() {
@@ -367,8 +371,9 @@ function renderResult() {
         pagePath: "/16love/",
         createdAt: new Date().toISOString()
     };
-    app.innerHTML = `<div class="panel fade-in"><div class="result-hero"><p class="kicker">診断結果</p><h2 class="big" style="font-size:28px;">${ch.name}</h2><p class="text-body" style="color:var(--text-main);font-weight:600;font-size:16px;margin-bottom:16px;">${ch.catch}</p><div class="char-image-placeholder"><img src="img/${ch.name}.webp" alt="${ch.name}" onerror="this.parentElement.textContent='画像準備中'"></div><div style="display:inline-block;background:var(--surface2);padding:6px 16px;border-radius:20px;font-size:12px;font-family:monospace;color:var(--text-sub);">TYPE: ${res.code}</div></div>
-  <div id="line-ai-mobby-cta" data-line-ai-mobby-cta data-diagnosis="${encodeURIComponent(JSON.stringify(lineAiDiagnosisPayload))}"></div>
+    app.innerHTML = `<div class="panel fade-in"><div class="result-hero"><p class="kicker">診断結果</p><h2 class="big" style="font-size:28px;">${ch.name}</h2><p class="text-body" style="color:var(--text-main);font-weight:600;font-size:16px;margin-bottom:16px;">${ch.catch}</p><div class="char-image-placeholder"><img src="img/${ch.name}.webp" alt="${ch.name}" onerror="this.parentElement.textContent='画像準備中'"></div>
+  <div id="line-ai-mobby-cta" data-card="${encodeURIComponent(JSON.stringify({number:Object.keys(CHARACTERS).indexOf(res.code)+1,line:ch.catch,footer:ch.strengths?.[0],badge:'メンヘラ度 '+res.menheraScore+'%',axes:Object.values(AXES).map(a=>({key:a.key,left:a.left,right:a.right,leftPct:res.leftPct[a.key],rightPct:100-res.leftPct[a.key]}))}))}" style="margin-bottom:20px" data-line-ai-mobby-cta data-diagnosis="${encodeURIComponent(JSON.stringify(lineAiDiagnosisPayload))}"></div>
+  <div style="display:inline-block;background:var(--surface2);padding:6px 16px;border-radius:20px;font-size:12px;font-family:monospace;color:var(--text-sub);">TYPE: ${res.code}</div></div>
   <div style="margin-top:24px;padding:20px;background:linear-gradient(135deg,rgba(167,139,250,0.15),rgba(244,114,182,0.15));border-radius:16px;border:1px solid var(--accent);text-align:center;"><p style="font-size:11px;font-weight:700;color:var(--accent);margin:0 0 8px;">😈💜 恋愛メンヘラ度</p><p style="font-size:36px;font-weight:700;margin:0 0 4px;color:${gaugeColor};">Lv.${res.level}</p><p style="font-size:18px;font-weight:600;margin:0 0 12px;color:var(--text-main);">${res.menheraLevel.name}</p><p style="font-size:13px;color:var(--text-sub);margin:0 0 16px;">${res.menheraLevel.desc}</p><div class="menhera-gauge-bar"><div class="menhera-gauge-fill" style="width:${res.menheraScore}%;background:linear-gradient(90deg,#4ade80,#facc15,#f472b6);"></div></div><div class="menhera-gauge-labels"><span>メンタル鉄壁</span><span>恋愛ゾンビ</span></div></div>
   <div style="margin-top:40px;"><p class="kicker" style="margin-bottom:16px;">4つの軸の傾向</p>${axisHtml}</div>${adjHtml}</div>
   <div class="panel fade-in" style="margin-top:24px;text-align:center;background:linear-gradient(145deg,#2a1c2e,#201725);border:1px solid rgba(244,114,182,0.28);">
@@ -379,14 +384,6 @@ function renderResult() {
   ${ch.seen ? `<div class="panel fade-in" style="margin-top:24px;background:linear-gradient(135deg,#151a25,var(--surface));border-left:4px solid #4dabf7;"><p class="kicker" style="margin-bottom:16px;color:#4dabf7;">👀 周りからの見え方</p><p class="text-body" style="font-size:15px;line-height:1.8;margin:0;color:var(--text-main);">${ch.seen}</p></div>` : ""}
   <div class="card-grid"><div class="info-card"><h3>✨ 長所</h3><ul>${strengthsHtml}</ul></div><div class="info-card"><h3>⚡ 注意点</h3><ul>${cautionsHtml}</ul></div></div>
   ${adviceHtml ? `<div class="panel fade-in" style="margin-top:24px;background:linear-gradient(135deg,#151f1a,var(--surface));border-left:4px solid #4ade80;"><p class="kicker" style="margin-bottom:16px;color:#4ade80;">💡 アドバイス</p><ul style="margin:0;padding-left:20px;font-size:13px;line-height:1.8;">${adviceHtml}</ul></div>` : ""}
-  <div class="panel fade-in" style="margin-top:32px;text-align:center;background:linear-gradient(135deg,#fff0f6,#ffe4ef);border:1px solid rgba(255,128,171,0.35);">
-    <span style="display:inline-flex;align-items:center;justify-content:center;gap:8px;">
-      <img src="../carousel/after/mobby_gal_toka.webp" alt="もびち" loading="lazy" decoding="async" style="width:64px;height:64px;object-fit:contain;border:0;">
-      <a href="https://px.a8.net/svt/ejp?a8mat=4B3YV8+F171O2+4GRI+BW8O2&a8ejpredirect=https%3A%2F%2Fstore.fits-japan.com%2Fshop%2Fproduct_categories%2Fpuananala" rel="nofollow" style="color:#d63384;font-family:'M PLUS Rounded 1c','Hiragino Maru Gothic ProN','Yu Gothic',sans-serif;font-weight:800;text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:4px;">あなたにおすすめの香水を見つける</a>
-    </span>
-    <p style="margin:8px 0 0;font-size:11px;color:#000;">このリンクには広告が含まれます</p>
-    <img border="0" width="1" height="1" src="https://www16.a8.net/0.gif?a8mat=4B3YV8+F171O2+4GRI+BW8O2" alt="">
-  </div>
   <div class="panel fade-in" style="margin-top:24px;animation-delay:0.12s;background:linear-gradient(145deg,#2a1c2e,#201725);border:2px solid rgba(244,114,182,0.25);overflow:hidden;position:relative;">
     <div style="position:absolute;top:18px;right:-44px;transform:rotate(20deg);background:linear-gradient(135deg,#ff7a18,#ffb347);color:#fff;font-size:11px;letter-spacing:0.18em;padding:6px 48px;text-transform:uppercase;">LIMITED</div>
     <p class="kicker" style="margin-bottom:12px;color:#f472b6;">🎀 限定アクセサリー</p>

@@ -950,8 +950,17 @@
             color: var(--text-sub)
         }
     </style>
-  <link rel="stylesheet" href="../assets/diagnosis-poster-promo.css?v=3">
   <link rel="stylesheet" href="/shared/no-scrollbar.css">
+<link rel="stylesheet" href="/16stan/toy.css">
+  <link rel="stylesheet" href="/16stan/key-studio.css">
+  <link rel="stylesheet" href="/shared/result-studio.css">
+  <script defer src="/16stan/toy-engine.js"></script>
+  <script defer src="/shared/result-studio.js"></script>
+  <link rel="stylesheet" href="/shared/quiz-stage.css">
+  <script defer src="/16stan/toy-parts.js"></script>
+  <script defer src="/shared/quiz-sets.js"></script>
+  <script defer src="/shared/quiz-toys.js"></script>
+  <script defer src="/shared/quiz-stage.js"></script>
 </head>
 
 <body>
@@ -967,10 +976,10 @@
           <h1 id="titleHome">診断一覧</h1>
 <div id="titleMenu" class="title-menu" style="display:none; position:absolute; top:calc(100% + 8px); left:0; min-width:210px; padding:8px; border:1px solid var(--line, #d2d2d7); border-radius:12px; background:var(--surface, #ffffff); box-shadow:var(--shadow-sm, 0 2px 8px rgba(0,0,0,0.15)); z-index:30;">
   <a href="/16school/" style="display:block; padding:8px 10px; border-radius:8px; color:var(--text-main, #1d1d1f); text-decoration:none; font-size:12px;">学校モビー診断</a>
-  <a href="/16school/mama/" id="btnOpenMamaFromTitle" style="display:block; padding:8px 10px; border-radius:8px; color:var(--text-main, #1d1d1f); text-decoration:none; font-size:12px;">ママモビー診断</a>
-  <a href="/16love/" style="display:block; padding:8px 10px; border-radius:8px; color:var(--text-main, #1d1d1f); text-decoration:none; font-size:12px;">メンヘラモビー診断</a>
-  <a href="/16night/" style="display:block; padding:8px 10px; border-radius:8px; color:var(--text-main, #1d1d1f); text-decoration:none; font-size:12px;">夜職モビー診断</a>
+  <a aria-current="page" href="/16love/" style="display:block; padding:8px 10px; border-radius:8px; color:var(--text-main, #1d1d1f); text-decoration:none; font-size:12px;">メンヘラモビー診断</a>
   <a href="/16stan/" style="display:block; padding:8px 10px; border-radius:8px; color:var(--text-main, #1d1d1f); text-decoration:none; font-size:12px;">推し活モビー診断</a>
+  <a href="/16renai/" style="display:block; padding:8px 10px; border-radius:8px; color:var(--text-main, #1d1d1f); text-decoration:none; font-size:12px;">恋愛モビー診断</a>
+  <a href="/16night/" style="display:block; padding:8px 10px; border-radius:8px; color:var(--text-main, #1d1d1f); text-decoration:none; font-size:12px;">夜職モビー診断</a>
 </div>
                 </div>
             </div>
@@ -991,7 +1000,7 @@
     </div>
     <script src="app.js"></script>
     <script src="chars.js"></script>
-    <script src="logic.js"></script>
+    <script src="logic.js?v=2"></script>
     <noscript>
         <div style="padding:40px 20px;max-width:800px;margin:0 auto;font-family:sans-serif;">
             <h1>メンヘラモビー診断 | あなたのメンヘラ度を16タイプで診断</h1>
@@ -1018,7 +1027,6 @@
   });
 })();
 </script>
-  <script src="../assets/diagnosis-poster-promo.js?v=3"></script>
 </body>
 
 </html>

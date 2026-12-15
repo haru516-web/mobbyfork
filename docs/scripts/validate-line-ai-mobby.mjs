@@ -69,7 +69,7 @@ function makeUserKey(lineUserId) {
   return createHash("sha256").update(`${lineUserId}:${process.env.MOBBY_LINE_AI_SECRET}`).digest("hex");
 }
 
-const FIRST_MESSAGE_TEXT = "モビーだよ！「私の診断結果は？」って聞いてみてね！";
+import { greeting as FIRST_MESSAGE_TEXT } from "../api/line-ai/_memory.js";
 
 const VALID_DIAGNOSIS = {
   source: "16love",
@@ -330,7 +330,8 @@ function hasUnpairedSurrogate(value) {
 
 async function callLiffPageStaticCheck() {
   const page = await import("node:fs/promises")
-    .then((fs) => fs.readFile(new URL("../line-ai/link/index.html", import.meta.url), "utf8"));
+    .then((fs) => fs.readFile(new URL("../line-ai/link/index.html", import.meta.url), "utf8"))
+    .then((html) => html.replace(/\r\n/g, "\n"));
   assert(page.includes('params.get("liff.state")'), "LIFF link page should read session ID from liff.state");
   assert(page.includes('params.get("s")'), "LIFF link page should keep direct session ID support");
   assert(page.includes("data-line-login"), "LIFF link page should provide a user-tap LINE login button");

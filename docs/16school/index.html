@@ -1216,8 +1216,17 @@
       cursor: pointer;
     }
   </style>
-  <link rel="stylesheet" href="../assets/diagnosis-poster-promo.css?v=3">
   <link rel="stylesheet" href="/shared/no-scrollbar.css">
+<link rel="stylesheet" href="/16stan/toy.css">
+  <link rel="stylesheet" href="/16stan/key-studio.css">
+  <link rel="stylesheet" href="/shared/result-studio.css">
+  <script defer src="/16stan/toy-engine.js"></script>
+  <script defer src="/shared/result-studio.js"></script>
+  <link rel="stylesheet" href="/shared/quiz-stage.css">
+  <script defer src="/16stan/toy-parts.js"></script>
+  <script defer src="/shared/quiz-sets.js"></script>
+  <script defer src="/shared/quiz-toys.js"></script>
+  <script defer src="/shared/quiz-stage.js"></script>
 </head>
 <body>
 
@@ -1231,11 +1240,11 @@
         <div class="title" style="position: relative;">
           <h1 id="titleHome">診断一覧</h1>
 <div id="titleMenu" class="title-menu" style="display:none; position:absolute; top:calc(100% + 8px); left:0; min-width:210px; padding:8px; border:1px solid var(--line, #d2d2d7); border-radius:12px; background:var(--surface, #ffffff); box-shadow:var(--shadow-sm, 0 2px 8px rgba(0,0,0,0.15)); z-index:30;">
-  <a href="/16school/" style="display:block; padding:8px 10px; border-radius:8px; color:var(--text-main, #1d1d1f); text-decoration:none; font-size:12px;">学校モビー診断</a>
-  <a href="/16school/mama/" id="btnOpenMamaFromTitle" style="display:block; padding:8px 10px; border-radius:8px; color:var(--text-main, #1d1d1f); text-decoration:none; font-size:12px;">ママモビー診断</a>
+  <a aria-current="page" href="/16school/" style="display:block; padding:8px 10px; border-radius:8px; color:var(--text-main, #1d1d1f); text-decoration:none; font-size:12px;">学校モビー診断</a>
   <a href="/16love/" style="display:block; padding:8px 10px; border-radius:8px; color:var(--text-main, #1d1d1f); text-decoration:none; font-size:12px;">メンヘラモビー診断</a>
-  <a href="/16night/" style="display:block; padding:8px 10px; border-radius:8px; color:var(--text-main, #1d1d1f); text-decoration:none; font-size:12px;">夜職モビー診断</a>
   <a href="/16stan/" style="display:block; padding:8px 10px; border-radius:8px; color:var(--text-main, #1d1d1f); text-decoration:none; font-size:12px;">推し活モビー診断</a>
+  <a href="/16renai/" style="display:block; padding:8px 10px; border-radius:8px; color:var(--text-main, #1d1d1f); text-decoration:none; font-size:12px;">恋愛モビー診断</a>
+  <a href="/16night/" style="display:block; padding:8px 10px; border-radius:8px; color:var(--text-main, #1d1d1f); text-decoration:none; font-size:12px;">夜職モビー診断</a>
 </div>
         </div>
       </div>
@@ -2373,6 +2382,10 @@ const means = {};
 
 
     const app = document.getElementById("app");
+    document.addEventListener('DOMContentLoaded', () => window.MobbyQuiz?.connect(app, 'school', () => ({
+        questions: getShuffledQuestions(), page: state.page, pageSize: PAGE_SIZE,
+        answers: state.answers, sides: computeResult().hard, female: state.gender === 'female'
+    })));
 
     // リセットボタン（TikTokブラウザ対策）
     document.getElementById("btnReset").onclick = () => {
@@ -2634,9 +2647,6 @@ const means = {};
         titleMenu.classList.remove("is-open");
       }
     });
-    document.getElementById("btnOpenMamaFromTitle").onclick = () => {
-      window.location.href = generateMamaShareLink();
-    };
     document.getElementById("navDiagnosis").onclick = (e) => {
       e.preventDefault();
       // 回答が完了している場合は結果画面を表示
@@ -2840,6 +2850,7 @@ const means = {};
       });
 document.getElementById("btnPrev").onclick = () => {
         state.page--;
+        saveState();
         render();
       };
 
@@ -2852,6 +2863,7 @@ document.getElementById("btnPrev").onclick = () => {
         }
         if(state.page < totalPage - 1){
           state.page++;
+          saveState();
           render();
         } else {
           // クイズ完了時: ローカル環境または登録済みの場合は直接結果へ
@@ -3793,13 +3805,12 @@ gateSubmitButton.onclick = async () => {
                 <img src="${getImagePath(res.code, isFemale)}" alt="${char.name}" onerror="this.style.display='none'; this.parentElement.querySelector('span').style.display='block';">
                 <span style="display:none;">ここにキャラクター画像が入ります</span> 
              </div>
+            <div id="line-ai-mobby-cta" data-card="${encodeURIComponent(JSON.stringify({number:Object.keys(isFemale?CHARACTERS_FEMALE:CHARACTERS).indexOf(res.code)+1,line:char.summary||char.catch,footer:char.strength,badge:'学校タイプ',male:!isFemale,axes:Object.values(res.axes).map(a=>({key:a.key,left:a.left,right:a.right,leftPct:res.leftPct[a.key],rightPct:100-res.leftPct[a.key]}))}))}" style="margin-bottom:20px" data-line-ai-mobby-cta data-diagnosis="${encodeURIComponent(JSON.stringify(lineAiDiagnosisPayload))}"></div>
              
              <div style="display:inline-block; background:#f0f0f5; padding:6px 16px; border-radius:20px; font-size:12px; font-family:monospace; color:#86868b;">
                TYPE: ${res.code}
              </div>
           </div>
-
-          <div id="line-ai-mobby-cta" data-line-ai-mobby-cta data-diagnosis="${encodeURIComponent(JSON.stringify(lineAiDiagnosisPayload))}"></div>
 
           <div style="margin-top:40px;">
             <p class="kicker" style="margin-bottom:16px;">4つの軸の傾向</p>
@@ -3898,14 +3909,6 @@ gateSubmitButton.onclick = async () => {
 
         <!-- ここから下は常に表示 -->
         <div style="margin-top:24px;">
-          <div class="panel fade-in" style="margin-top:32px; text-align:center; background:linear-gradient(135deg,#fff0f6,#ffe4ef); border:1px solid rgba(255,128,171,0.35);">
-            <span style="display:inline-flex;align-items:center;justify-content:center;gap:8px;">
-              <img src="../carousel/after/mobby_gal_toka.webp" alt="もびち" loading="lazy" decoding="async" style="width:64px;height:64px;object-fit:contain;border:0;">
-              <a href="https://px.a8.net/svt/ejp?a8mat=4B3YV8+F171O2+4GRI+BW8O2&a8ejpredirect=https%3A%2F%2Fstore.fits-japan.com%2Fshop%2Fproduct_categories%2Fpuananala" rel="nofollow" style="color:#d63384;font-family:'M PLUS Rounded 1c','Hiragino Maru Gothic ProN','Yu Gothic',sans-serif;font-weight:800;text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:4px;">あなたにおすすめの香水を見つける</a>
-            </span>
-            <p style="margin:8px 0 0;font-size:11px;color:#000;">このリンクには広告が含まれます</p>
-            <img border="0" width="1" height="1" src="https://www16.a8.net/0.gif?a8mat=4B3YV8+F171O2+4GRI+BW8O2" alt="">
-          </div>
 
           <!-- 限定キーホルダーセクション -->
           <div class="panel fade-in" style="animation-delay:0.12s; background:linear-gradient(145deg, #fff7fb, #fff2e2); border:2px solid rgba(255, 77, 141, 0.2); overflow:hidden; position:relative;">
@@ -4548,6 +4551,5 @@ gateSubmitButton.onclick = async () => {
   });
 })();
 </script>
-  <script src="../assets/diagnosis-poster-promo.js?v=3"></script>
 </body>
 </html>

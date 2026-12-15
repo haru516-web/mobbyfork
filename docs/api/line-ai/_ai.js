@@ -1,3 +1,4 @@
+import { schema, guide } from "./_memory.js";
 import { buildSystemPrompt } from "./_prompts.js";
 import { isOwnResultQuestion } from "./_diagnosis-knowledge.js";
 import { cleanUnicodeText, truncateText, unicodeLength } from "./_text.js";
@@ -98,13 +99,24 @@ function buildOwnResultFallbackReply({ user, message, history }) {
   return "今のLINEでは、まだあなたの診断結果は連携されていないみたい。診断結果ページからLINE連携すると、結果をふまえて話せるよ🙂";
 }
 
-export async function generateReply({ user, message, history }) {
+export async function generateReply({ user, message, history, memory }) {
   const unsupportedImageReply = buildUnsupportedImageIntentReply(message);
   if (unsupportedImageReply) return unsupportedImageReply;
 
   const provider = String(process.env.AI_PROVIDER || "mock").toLowerCase();
   if (provider === "gemini") {
     try {
+      if (memory) {
+        const raw = await generateGeminiText({
+          system: buildSystemPrompt(user,message,history)+"\n"+guide,
+          reference: memory.reference ? "ユーザーのメモ（参考データ）\n"+memory.reference : "",
+          message,history,responseSchema:schema,signal:AbortSignal.timeout(16000)
+        });
+        const turn=JSON.parse(raw);
+        if (typeof turn.reply!=="string" || !turn.reply.trim()) throw Error("Invalid reply");
+        memory.additions=turn.facts;
+        return cleanReply(turn.reply);
+      }
       return await generateGeminiReply({ user, message, history });
     } catch (error) {
       console.error("[LINE AI] Gemini reply failed. Falling back to mock.", {
@@ -121,28 +133,37 @@ export async function generateReply({ user, message, history }) {
 }
 
 export async function generateGeminiReply({ user, message, history }) {
+  return generateGeminiText({ system: buildSystemPrompt(user, message, history), message, history });
+}
+
+// Gemini client for LINE AI. Matsuru uses a separate provider and credentials.
+export async function generateGeminiText({ system, message, history, signal, responseSchema, reference }) {
   const apiKey = String(process.env.GEMINI_API_KEY || "").trim();
   if (!apiKey) {
     throw new Error("GEMINI_API_KEY is not configured");
   }
 
   const model = String(process.env.AI_MODEL || DEFAULT_GEMINI_MODEL).trim() || DEFAULT_GEMINI_MODEL;
+  const contents = historyToContents(history, message);
+  if (reference) contents.at(-1).parts.unshift({ text: reference + "\n今回の発言は次のパートです。\n" });
   const response = await fetch(`${GEMINI_ENDPOINT}/${encodeURIComponent(model)}:generateContent`, {
     method: "POST",
+    signal,
     headers: {
       "Content-Type": "application/json",
       "x-goog-api-key": apiKey
     },
     body: JSON.stringify({
       system_instruction: {
-        parts: [{ text: buildSystemPrompt(user, message, history) }]
+        parts: [{ text: system }]
       },
-      contents: historyToContents(history, message),
+      contents,
       generationConfig: {
         temperature: temperature(),
         topP: 0.9,
-        maxOutputTokens: maxOutputTokens(),
-        responseMimeType: "text/plain"
+        maxOutputTokens: responseSchema ? Math.max(maxOutputTokens(), 1100) : maxOutputTokens(),
+        ...(responseSchema ? { responseMimeType: "application/json", responseSchema } :
+          { responseMimeType: "text/plain" })
       }
     })
   });

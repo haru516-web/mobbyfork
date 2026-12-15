@@ -1,0 +1,211 @@
+/* Scoped to the 16stan fitting room. No global element resets. */
+#keyStudio,#ksCheckout {
+    --wine:#942866;--plum:#6436ad;--ink:#39273c;--cream:#fffaf3;--rose:#b34385;
+    --lavender:#6f46c4;--note:#745469;
+    color:var(--ink);font-size:14px;line-height:1.5;scroll-margin-top:12px;
+    -webkit-text-size-adjust:100%;
+}
+#keyStudio{width:100%;max-width:438px;margin:28px auto 16px}
+:is(#keyStudio,#ksCheckout) [hidden]{display:none!important}
+:is(#keyStudio,#ksCheckout) button{appearance:none;padding:0;min-height:0;border:0;box-shadow:none;background:none;border-radius:0;line-height:1.4;color:inherit;font-weight:700;font-family:inherit;letter-spacing:0;touch-action:manipulation}
+:is(#keyStudio,#ksCheckout) button:focus-visible,:is(#keyStudio,#ksCheckout) a:focus-visible{outline:3px solid var(--lavender);outline-offset:2px}
+:is(#keyStudio,#ksCheckout) svg{display:block;width:18px;height:18px;flex-shrink:0}
+:is(#keyStudio,#ksCheckout) .ks-shell{
+    padding:17px 14px 14px;position:relative;
+    border:1px solid #edd6dd;border-radius:29px;
+    background:linear-gradient(156deg,#fffdf9 3%,#fff5f4 37%,#fffdf9 80%);
+    box-shadow:0 12px 32px #884d6911,inset 0 1px white;
+}
+.ks-head{text-align:center;margin:0 auto 12px}
+.ks-kicker{display:flex;align-items:center;justify-content:center;gap:10px;font-size:11px;font-weight:800;letter-spacing:.105em;color:var(--wine)}
+.ks-kicker::before,.ks-kicker::after{content:"";display:block;width:24px;height:1px;background:#dd9cbc}
+:is(#keyStudio,#ksCheckout) .ks-head h2{display:flex;align-items:center;gap:10px;justify-content:center;margin:2px 0 0;color:var(--ink);line-height:1.35;font-size:23px;font-weight:800;letter-spacing:.045em}
+:is(#keyStudio,#ksCheckout) .ks-head svg{color:#e59660;width:15px;height:15px;filter:drop-shadow(5px -6px 0 #f6c7ac)}
+:is(#keyStudio,#ksCheckout) .ks-head svg:last-of-type{transform:scaleX(-1);color:#cf86bf}
+:is(#keyStudio,#ksCheckout) .ks-frame{
+    isolation:isolate;position:relative;overflow:hidden;border-radius:22px;contain:layout paint;
+    width:100%;max-width:340px;max-width:min(40svh,340px);min-width:min(100%,248px);
+    aspect-ratio:4/5;margin:0 auto;
+    background:radial-gradient(ellipse at 55% 42%,white,transparent 58%),
+               radial-gradient(ellipse at 0 0,#fff9e9,transparent 63%),
+               linear-gradient(145deg,#fdd7db,#fff2eb 41%,#e4d7ff 75%,#fff4ed 100%);
+    box-shadow:0 5px 14px #5123460c;
+    user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;
+}
+:is(#keyStudio,#ksCheckout) .ks-frame::after{
+    content:"";position:absolute;inset:0;border:1px solid #92407417;
+    border-radius:inherit;box-shadow:inset 0 1px 2px #ffffffab;pointer-events:none;
+}
+.ks-frame *{pointer-events:none}
+.ks-light,.ks-env,.ks-env i,.ks-graphic,.ks-overlap,.ks-frame .ks-touch,.ks-graphic canvas{display:block;position:absolute;inset:0;width:100%;height:100%}
+.ks-light{
+    background:linear-gradient(123deg,transparent 20%,#fff9 25%,transparent 28%,#fff6 31%,transparent 48%),
+        radial-gradient(ellipse at 51% 119%,#fff9f4 0%,#fff4f6e8 32%,#ffffff 32.2%,transparent 32.8%);
+}
+.ks-light::before,.ks-light::after{
+    position:absolute;content:"";width:145%;height:24%;left:-20%;top:46%;
+    transform:rotate(-28deg);border:1px solid #fffe;border-radius:100%;
+    box-shadow:inset 0 2px 2px white,0 5px 12px #ffffffa8;
+}
+.ks-light::after{top:42%;height:29%;transform:rotate(-25deg);opacity:.66}
+.ks-light i{position:absolute;top:24%;left:14%;width:19px;height:26px;background:white;clip-path:polygon(50% 0,62% 40%,100% 50%,62% 60%,50% 100%,38% 60%,0 50%,38% 40%)}
+.ks-light i:nth-child(2){top:29%;left:20%;height:13px;width:10px;background:#f6c189}
+.ks-light i:nth-child(3){top:71%;left:85%;height:25px;width:20px}
+.ks-light i:nth-child(4){top:68%;left:82%;height:13px;width:10px;background:#f4b8d5}
+.ks-atlas{background-size:201.2% 201.2%;background-repeat:no-repeat}
+.ks-ready .ks-atlas{background-image:url('/16stan/key-scenes.webp')}
+.ks-shot-1,[data-scene="1"] .ks-overlap{background-position:0 0}
+.ks-shot-2,[data-scene="2"] .ks-overlap{background-position:100% 0}
+.ks-shot-3,[data-scene="3"] .ks-overlap{background-position:0 100%}
+.ks-shot-4{background-position:100% 100%}
+.ks-env i{opacity:0;transition:opacity .35s ease}
+[data-scene="1"] .ks-env .ks-shot-1,[data-scene="2"] .ks-env .ks-shot-2,
+[data-scene="3"] .ks-env .ks-shot-3,[data-scene="4"] .ks-env .ks-shot-4{opacity:1}
+.ks-overlap{display:none}
+.ks-frame:not(.ks-changing)[data-scene="1"] .ks-overlap{display:block;clip-path:ellipse(3.5% 1% at 52.7% 36.6%)}
+.ks-frame:not(.ks-changing)[data-scene="2"] .ks-overlap{display:block;clip-path:ellipse(3.4% 1% at 51.9% 38.2%)}
+.ks-frame:not(.ks-changing)[data-scene="3"] .ks-overlap{display:block;clip-path:ellipse(2.4% .72% at 60.7% 47.5%)}
+.ks-shade{position:absolute;aspect-ratio:1;border-radius:10%;filter:blur(5px);background:#2c0f32;transition:opacity .3s}
+.ks-floor{position:absolute;height:7.8%;top:83%;border-radius:100%;background:radial-gradient(ellipse,#84457578,transparent 70%);transition:opacity .3s}
+.ks-graphic,.ks-floor,.ks-shade{visibility:hidden}
+.ks-loaded .ks-graphic,.ks-loaded .ks-floor,.ks-loaded .ks-shade{visibility:visible}
+.ks-frame:not(.ks-loaded) .ks-graphic::after{visibility:visible;position:absolute;top:48%;width:100%;text-align:center;font-weight:700;color:var(--wine);font-size:12px;content:"アクキーを準備中…"}
+:is(#keyStudio,#ksCheckout) button.ks-touch{
+    touch-action:pan-y pinch-zoom;cursor:grab;pointer-events:auto;
+    outline-offset:-4px;border-radius:inherit;transform:none;
+}
+:is(#keyStudio,#ksCheckout) .ks-held button.ks-touch{cursor:grabbing}
+:is(#keyStudio,#ksCheckout) .ks-gyro,:is(#keyStudio,#ksCheckout) .ks-flip,.ks-side,.ks-help,.ks-notice{
+    position:absolute;display:inline-flex;align-items:center;justify-content:center;gap:5px;
+    background:#fffdf8ed;color:#4a2a46;border:1px solid #fff;border-radius:22px;
+    padding:0 12px;font-size:12px;line-height:1.3;font-weight:800;
+    box-shadow:0 2px 8px #65384915;white-space:nowrap;
+}
+:is(#keyStudio,#ksCheckout) .ks-flip,:is(#keyStudio,#ksCheckout) .ks-gyro{right:9px;top:9px;pointer-events:auto;min-height:36px}
+:is(#keyStudio,#ksCheckout) .ks-gyro{top:52px;min-height:33px;font-size:11px;padding:0 10px}
+:is(#keyStudio,#ksCheckout) .ks-gyro[aria-pressed="true"]{background:var(--plum);color:white}
+:is(#keyStudio,#ksCheckout) .ks-flip svg{color:var(--rose);width:17px}
+:is(#keyStudio,#ksCheckout) .ks-gyro svg{width:15px}
+.ks-side{top:12px;left:10px;font-size:11px;height:29px;padding:0 10px;letter-spacing:.04em}
+.ks-side b{width:6px;height:6px;background:#cf5f92;border-radius:50%}
+[data-side="1"] .ks-side b{background:var(--lavender)}
+.ks-help,.ks-notice{left:50%;bottom:10px;min-height:29px;padding:4px 12px;font-size:11px;transform:translateX(-50%);transition:opacity .23s;color:#5d3754}
+.ks-notice{white-space:normal;width:max-content;max-width:90%;background:#372243ed;color:white}
+.ks-used .ks-help{opacity:0}
+.ks-notice:empty{display:none}
+.ks-pop{position:absolute;display:block;width:18px;height:18px;filter:drop-shadow(0 0 2px #fff)}
+/* Fallback uses the original images cropped in the same UV windows, and real CSS depth. */
+.ks-alt{position:absolute;transform-origin:50% 0;aspect-ratio:1;transform-style:preserve-3d}
+:is(#keyStudio,#ksCheckout) svg.ks-wire{position:absolute;top:0;left:0;width:100%;height:67.5%;overflow:visible;filter:drop-shadow(1px 1px 1px #2c0f3580)}
+[data-hook="0"] .ks-ball,[data-hook="1"] .ks-lobster{display:none}
+.ks-plate{position:absolute;top:58.5%;width:100%;height:100%;transform-origin:50% 0;transform-style:preserve-3d}
+.ks-face,.ks-plate>i{
+    position:absolute;inset:0;display:block;border:1px solid #fffd;border-radius:9%;
+    background:linear-gradient(138deg,#fff5,#a2d9efb0,#fff9,#b2628b83,#ffcce8a3,#fff9);
+    box-shadow:inset 1px 2px 3px #fff,inset -1px -2px 2px #72617c9e,0 0 1px #55355487;
+}
+.ks-plate::before,.ks-plate::after{
+    content:"";display:block;position:absolute;left:-5px;top:4%;width:10px;height:92%;
+    transform:rotateY(-90deg);-webkit-backface-visibility:hidden;backface-visibility:hidden;
+    border-radius:3px;background:linear-gradient(90deg,#846897c7,#fff 16%,#bbb4d490 32%,#edfbffd9 68%,#d2a9bc93 85%,#fff);
+    box-shadow:inset 0 0 0 1px #fff8
+}
+.ks-plate::after{left:calc(100% - 5px);transform:rotateY(90deg)}
+.ks-plate>i:nth-child(1){transform:translateZ(-4px)}
+.ks-plate>i:nth-child(2){transform:translateZ(-2px)}
+.ks-plate>i:nth-child(4){transform:translateZ(2px)}
+.ks-plate>i:nth-child(5){transform:translateZ(4px)}
+.ks-face{overflow:hidden;transform:translateZ(5px);-webkit-backface-visibility:hidden;backface-visibility:hidden}
+.ks-f1{transform:rotateY(180deg) translateZ(5px)}
+[data-side="0"] .ks-f1,[data-side="1"] .ks-f0{visibility:hidden}
+.ks-face>span{position:absolute;inset:3%;overflow:hidden;border-radius:6%;background:white}
+.ks-face img{position:absolute;display:block;max-width:none;max-height:none;object-fit:fill;-webkit-user-drag:none}
+.ks-face canvas{width:100%;height:100%;display:block}
+.ks-face::after{content:"";position:absolute;inset:0;transform:translateX(var(--ks-sweep));background:linear-gradient(115deg,transparent 32%,#ffffff4f 50%,transparent 59%)}
+.ks-frame[data-mode="css"] .ks-shade{filter:none;box-shadow:0 1px 7px #351a3f9e}
+:is(#keyStudio,#ksCheckout) .ks-frame[data-mode="css"] svg.ks-wire{filter:none}
+@supports not (aspect-ratio:4/5){.ks-frame::before{content:"";display:block;padding-bottom:125%}.ks-alt::before{content:"";display:block;padding-bottom:100%}}
+.ks-scenes{max-width:348px;margin:10px auto 0;display:grid;grid-template-columns:repeat(5, minmax(0,1fr));gap:6px}
+:is(#keyStudio,#ksCheckout) .ks-scene{
+    display:flex;align-items:center;justify-content:center;flex-direction:column;
+    gap:4px;min-height:62px;color:var(--note);font-size:11px;white-space:nowrap;
+    background:white;border:1px solid #ecdfe3;border-radius:14px
+}
+:is(#keyStudio,#ksCheckout) .ks-scene i{display:grid;place-items:center;width:32px;aspect-ratio:1;border-radius:10px;box-shadow:inset 0 0 0 1px #92407412}
+:is(#keyStudio,#ksCheckout) .ks-shot-0{background:linear-gradient(143deg,#ffdcbd,#f7c2dd 48%,#c6adff);color:white}
+:is(#keyStudio,#ksCheckout) .ks-shot-0 svg{filter:drop-shadow(6px -4px 1px #fff)}
+:is(#keyStudio,#ksCheckout) .ks-scene[aria-pressed=true]{border-color:var(--rose);color:var(--wine);box-shadow:inset 0 0 0 1px var(--rose),0 3px 9px #99266812}
+.ks-hardware{max-width:348px;margin:11px auto 0;display:flex;justify-content:space-between;align-items:center;gap:3px}
+.ks-hardware>span{font-size:11px;color:var(--note);font-weight:700;white-space:nowrap}
+.ks-hardware>div{display:flex;gap:2px;padding:3px;background:#f6eaeef5;border-radius:30px}
+:is(#keyStudio,#ksCheckout) .ks-hardware button{font-size:11px;min-height:31px;color:#715364;border-radius:30px;padding:0 13px;white-space:nowrap}
+:is(#keyStudio,#ksCheckout) .ks-hardware [aria-pressed=true]{color:var(--wine);background:white;box-shadow:0 1px 5px #79405d1f}
+.ks-details{display:block;max-width:348px;margin:13px auto 0;padding-top:12px;border-top:1px dashed #e6c9d5;text-align:left}
+.ks-type{font-size:16px;font-weight:800;line-height:1.55;color:var(--ink);overflow-wrap:anywhere}
+.ks-desc{display:flex;align-items:center;gap:7px;font-size:12px;color:var(--note);font-weight:700;flex-wrap:wrap;margin:1px 0}
+.ks-desc span{font-size:11px;white-space:nowrap;border:1px solid #e3d1de;border-radius:6px;padding:1px 5px}
+.ks-price{display:flex;align-items:center;gap:8px;margin:4px 0 8px;color:var(--wine)}
+.ks-price strong{font:800 25px/1.3 "M PLUS Rounded 1c",sans-serif;letter-spacing:.01em;font-variant-numeric:tabular-nums}
+.ks-price strong span{font-size:14px;margin-left:3px}
+.ks-price b{color:#862959;background:#fbe8f0;font-size:11px;padding:3px 7px;border-radius:6px}
+:is(#keyStudio,#ksCheckout) .ks-photo{font-size:11px;color:var(--plum);margin-left:auto;min-height:33px;text-decoration:underline;text-underline-offset:3px}
+:is(#keyStudio,#ksCheckout) .ks-buy{
+    text-decoration:none;display:flex;justify-content:center;align-items:center;position:relative;
+    gap:8px;min-height:51px;width:100%;font-size:15px;font-weight:800;
+    background:linear-gradient(115deg,#6f46c4,#ac367c 90%);border-radius:16px;
+    color:#fff;box-shadow:0 7px 15px #93236724;white-space:nowrap;
+}
+:is(#keyStudio,#ksCheckout) .ks-buy svg{width:20px;height:20px}
+:is(#keyStudio,#ksCheckout) .ks-buy svg:last-child{position:absolute;right:16px;width:17px;height:17px}
+:is(#keyStudio,#ksCheckout) .ks-note{margin:9px 0 0;color:var(--note);font-size:10px;line-height:1.55;text-align:center;text-wrap:pretty}
+.ks-dialog{position:fixed;inset:0;z-index:30000;background:#31183688;padding:max(16px,env(safe-area-inset-top)) 14px max(16px,env(safe-area-inset-bottom));display:grid;grid-template-rows:minmax(0,1fr);place-items:center;overscroll-behavior:contain}
+.ks-box{background:var(--cream);max-width:380px;width:100%;max-height:100%;text-align:center;padding:20px 17px 10px;position:relative;border-radius:25px;box-shadow:0 20px 80px #190a2333;overflow:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
+:is(#keyStudio,#ksCheckout) .ks-close{display:grid;place-items:center;position:absolute;top:5px;right:6px;min-height:42px;min-width:42px;color:var(--note);border-radius:50%}
+:is(#keyStudio,#ksCheckout) .ks-box h3{font-size:17px;margin:4px 0 12px;padding:0 12px;font-weight:800;color:var(--ink)}
+.ks-photos{display:grid;gap:8px;grid-template-columns:1fr 1fr;margin-bottom:12px}
+.ks-photos figure{margin:0;padding:0;color:var(--note);font-size:11px;font-weight:700}
+.ks-photos img{display:block;width:100%;aspect-ratio:1;object-fit:contain;border-radius:14px;background:#fff;margin-bottom:4px}
+.ks-box .ks-desc,.ks-box .ks-price{justify-content:center}
+:is(#keyStudio,#ksCheckout) .ks-box p{font-size:12px;line-height:1.65;text-align:left;color:var(--note);margin:10px 0}
+:is(#keyStudio,#ksCheckout) .ks-box .ks-caution{color:#8a2150;background:#ffe8ed;border-radius:12px;padding:9px 11px;margin:10px 0 14px}
+:is(#keyStudio,#ksCheckout) .ks-back{min-height:46px;margin-top:6px;font-size:13px;color:var(--plum);width:100%}
+.ks-shortcut{display:inline-flex;gap:6px;align-items:center;justify-content:center;color:#9b2e70;margin:10px 0 0 10px;font-weight:800;font-size:13px;padding:6px}
+.ks-shortcut svg{width:18px;height:18px}
+@media(max-width:374px){
+    :is(#keyStudio,#ksCheckout) .ks-shell{padding:13px 10px}
+    .ks-scenes{gap:4px}
+    :is(#keyStudio,#ksCheckout) .ks-buy{font-size:13px;gap:6px}
+    :is(#keyStudio,#ksCheckout) .ks-hardware button{padding:0 9px}
+    .ks-desc{font-size:11px}
+    .ks-price{gap:5px}
+    .ks-price strong{font-size:22px}
+    .ks-type{font-size:15px}
+    .ks-box{padding:20px 12px 9px}
+    .ks-side{padding:0 7px}
+    :is(#keyStudio,#ksCheckout) .ks-flip{font-size:11px;min-height:33px;padding:0 9px}
+    .ks-shortcut{margin-left:0}
+}
+@media(min-width:640px){
+    :is(#keyStudio,#ksCheckout) .ks-shell{padding:21px 22px}
+    :is(#keyStudio,#ksCheckout) .ks-head h2{font-size:25px}
+    :is(#keyStudio,#ksCheckout) .ks-note{font-size:11px}
+    :is(#keyStudio,#ksCheckout) .ks-hardware button,:is(#keyStudio,#ksCheckout) .ks-photo,.ks-hardware>span{font-size:12px}
+}
+@media(hover:hover){
+    :is(#keyStudio,#ksCheckout) .ks-scene:hover,:is(#keyStudio,#ksCheckout) .ks-hardware button:hover{background:#fff5f9}
+    :is(#keyStudio,#ksCheckout) .ks-buy:hover{filter:brightness(1.07)}
+    :is(#keyStudio,#ksCheckout) button.ks-touch:hover{background:none}
+}
+@media(prefers-reduced-motion:reduce){:is(#keyStudio,#ksCheckout) *{transition:none!important;animation:none!important}}
+
+/* A constant-depth side and one projected print avoid sorting ten translucent planes. */
+.ks-spine,.ks-planar .ks-plate>i,.ks-planar .ks-plate::before,.ks-planar .ks-plate::after{display:none}
+.ks-planar .ks-alt,.ks-planar .ks-plate{transform-style:flat}
+.ks-planar .ks-face{transform:none;box-shadow:inset 0 1px 2px #fff}
+.ks-planar[data-side="0"] .ks-f1,.ks-planar[data-side="1"] .ks-f0{display:none}
+.ks-planar .ks-spine{
+    display:block;position:absolute;left:46.25%;top:58.5%;width:7.5%;height:100%;
+    transform-origin:50% 0;border-radius:24%/9%;border:1px solid #fff9;
+    background:linear-gradient(90deg,#8e7c9ec7,#e9faffce 25%,#bec1dbad 72%,#fff8 85%,#ad96c4bf)
+}
+.ks-planar .ks-light::before,.ks-planar .ks-light::after{box-shadow:none}

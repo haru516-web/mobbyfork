@@ -23,6 +23,7 @@ export default async function handler(req, res) {
     provider,
     model,
     features: {
+      conversationMemoryConfigured: Boolean(process.env.MATSURU_REDIS_REST_URL && process.env.MATSURU_REDIS_REST_TOKEN),
       diagnosisKnowledge: true,
       mobbyKnowledge: true,
       aiGeneratedKnowledgeReplies: true,

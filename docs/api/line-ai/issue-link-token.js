@@ -1,3 +1,4 @@
+import { greeting } from "./_memory.js";
 function setCors(res) {
   res.setHeader("Access-Control-Allow-Origin", "*");
   res.setHeader("Access-Control-Allow-Methods", "GET, POST, OPTIONS");
@@ -22,6 +23,6 @@ export default async function handler(req, res) {
   return res.status(200).json({
     ok: true,
     lineAddUrl: fallbackLineAddUrl,
-    firstMessageText: "モビーだよ！「私の診断結果は？」って聞いてみてね！"
+    firstMessageText: greeting
   });
 }
