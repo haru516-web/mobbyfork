@@ -1222,6 +1222,11 @@
   <link rel="stylesheet" href="/shared/result-studio.css">
   <script defer src="/16stan/toy-engine.js"></script>
   <script defer src="/shared/result-studio.js"></script>
+  <link rel="stylesheet" href="/shared/quiz-stage.css">
+  <script defer src="/16stan/toy-parts.js"></script>
+  <script defer src="/shared/quiz-sets.js"></script>
+  <script defer src="/shared/quiz-toys.js"></script>
+  <script defer src="/shared/quiz-stage.js"></script>
 </head>
 <body>
 
@@ -2377,6 +2382,10 @@ const means = {};
 
 
     const app = document.getElementById("app");
+    document.addEventListener('DOMContentLoaded', () => window.MobbyQuiz?.connect(app, 'school', () => ({
+        questions: getShuffledQuestions(), page: state.page, pageSize: PAGE_SIZE,
+        answers: state.answers, sides: computeResult().hard, female: state.gender === 'female'
+    })));
 
     // リセットボタン（TikTokブラウザ対策）
     document.getElementById("btnReset").onclick = () => {
@@ -2841,6 +2850,7 @@ const means = {};
       });
 document.getElementById("btnPrev").onclick = () => {
         state.page--;
+        saveState();
         render();
       };
 
@@ -2853,6 +2863,7 @@ document.getElementById("btnPrev").onclick = () => {
         }
         if(state.page < totalPage - 1){
           state.page++;
+          saveState();
           render();
         } else {
           // クイズ完了時: ローカル環境または登録済みの場合は直接結果へ

@@ -47,8 +47,8 @@ window.StanPieces=(() => {
             g.box(-.018,.59,.074,.027,.46,.01,'fffffa',0,1);
         },angle);
     }
-    function mobby(code=null) {
-        const index=artCode.indexOf(code), fur=colors[index]||'ff97b5', shirt=suits[index]||fur;
+    function mobby(code=null,style={}) {
+        const index=artCode.indexOf(code), fur=style.fur||colors[index]||'ff97b5', shirt=style.sleeve||suits[index]||fur;
         const body=mesh(g=>{
             pillow(g,0,1.005,0,1.67,1.545,1.10,fur,28);
             for(const k of [-1,1])pillow(g,.378*k,.175,.04,.355,.36,.445,fur,12);
@@ -66,6 +66,7 @@ window.StanPieces=(() => {
             g.cyl(.234,.645,.552,.082,.094,'40303c',12,true,1.32);
             g.cyl(.434,.753,.548,.082,.094,'40303c',12,true,1.32);
             for(const k of [-1,1])g.ball(.605*k,.894,.519,.097,.04,.025,'ff678a',8);
+            style.decorate?.(g);
             if(code){
                 // A separate sleeve and a two-tone lanyard distinguish each result.
                 g.part(0,0,.56,0,1,g=>{

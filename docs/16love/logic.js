@@ -169,6 +169,10 @@ function computeResult() {
 }
 
 const app = document.getElementById("app");
+document.addEventListener('DOMContentLoaded', () => window.MobbyQuiz?.connect(app, 'love', () => ({
+    questions: getShuffledQuestions(), page: state.page, pageSize: PAGE_SIZE,
+    answers: state.answers, sides: computeResult().hard
+})));
 document.getElementById("btnReset").onclick = () => { if (confirm("最初からやり直しますか？")) resetState(); };
 document.getElementById("btnTypeGuide").onclick = () => { showTypeGuideModal(); };
 
@@ -218,8 +222,8 @@ function renderQuiz() {
     const qh = cqs.map((q, i) => { const v = state.answers[q.id]; return `<div class="qCard fade-in" style="animation-delay:${i * 0.05}s"><div class="kicker" style="color:var(--text-sub);margin-bottom:4px;">Q${start + i + 1}</div><p class="qText">${q.text}</p><div class="likert7"><div class="likert-labels"><span class="left">とても当てはまる</span><span class="right">全く当てはまらない</span></div><div class="likert-buttons">${[1, 2, 3, 4, 5, 6, 7].map(n => { const s = n <= 3 ? "left" : (n === 4 ? "mid" : "right"); const sel = v === n ? "selected" : ""; return `<button type="button" class="likert-btn ${s} ${sel}" data-i="${n}" data-qid="${q.id}" data-val="${n}"></button>`; }).join("")}</div></div></div>`; }).join("");
     app.innerHTML = `<div class="panel"><div class="progress-wrap"><div class="progress-meta"><span>進行状況</span><span>${prog}%</span></div><div class="progress-track"><div class="progress-fill" style="width:${prog}%"></div></div></div><div style="margin-top:30px;">${qh}</div><div style="display:flex;justify-content:space-between;margin-top:30px;"><button id="btnPrev" ${state.page === 0 ? "disabled" : ""}>戻る</button><button class="primary" id="btnNext">${state.page === tp - 1 ? "結果を見る" : "次へ"}</button></div></div>`;
     cqs.forEach(q => { document.querySelectorAll(`button.likert-btn[data-qid="${q.id}"]`).forEach(btn => { btn.onclick = () => { state.answers[q.id] = parseInt(btn.dataset.val); document.querySelectorAll(`button.likert-btn[data-qid="${q.id}"]`).forEach(b => b.classList.remove("selected")); btn.classList.add("selected"); saveState(); const p = Math.round((Object.keys(state.answers).length / sq.length) * 100); document.querySelector(".progress-fill").style.width = p + "%"; document.querySelector(".progress-meta span:last-child").innerText = p + "%"; }; }); });
-    document.getElementById("btnPrev").onclick = () => { state.page--; render(); };
-    document.getElementById("btnNext").onclick = () => { const m = cqs.find(q => !state.answers[q.id]); if (m) { alert("まだ回答していない項目があります"); return; } if (state.page < tp - 1) { state.page++; render(); } else { if (isRegistered()) { state.step = "result"; } else { state.step = "gate"; } render(); } };
+    document.getElementById("btnPrev").onclick = () => { state.page--; saveState(); render(); };
+    document.getElementById("btnNext").onclick = () => { const m = cqs.find(q => !state.answers[q.id]); if (m) { alert("まだ回答していない項目があります"); return; } if (state.page < tp - 1) { state.page++; saveState(); render(); } else { if (isRegistered()) { state.step = "result"; } else { state.step = "gate"; } render(); } };
 }
 
 function renderGate() {

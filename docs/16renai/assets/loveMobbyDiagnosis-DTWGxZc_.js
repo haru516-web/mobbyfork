@@ -848,4 +848,12 @@ const _='data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg" width="800
     </section>
   `}export{c as R,Ae as a,ce as b,re as c,me as d,fe as e,k as f,B as g,m as h,x as i,ge as j,ke as r,Ce as w};
 
+export function quizStatus() {
+    const state = re();
+    const axes = T(h, state.answers).axisScores;
+    const sides = Object.fromEntries(Object.entries(axes).map(([key, axis]) =>
+        [key, axis.direction === 'left' ? 'L' : 'R']));
+    return {questions: ie(state), page: state.page, pageSize: g, answers: state.answers, sides};
+}
+
 
