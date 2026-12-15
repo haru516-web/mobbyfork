@@ -826,7 +826,16 @@ const _='data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg" width="800
           ${B("returnLeft")}
         </button>
         <div>
-          <p class="page-header__mini">diagnosis</p>
+          <details class="diagnosis-switch">
+            <summary>診断一覧</summary>
+            <nav id="titleMenu" aria-label="診断一覧">
+              <a href="/16school/">学校モビー診断</a>
+              <a href="/16love/">メンヘラモビー診断</a>
+              <a href="/16stan/">推し活モビー診断</a>
+              <a href="/16renai/" aria-current="page">恋愛モビー診断</a>
+              <a href="/16night/">夜職モビー診断</a>
+            </nav>
+          </details>
           <h2 class="page-header__title">恋愛モビー診断</h2>
         </div>
       </header>
