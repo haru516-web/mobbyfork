@@ -1218,6 +1218,11 @@
   </style>
   <link rel="stylesheet" href="../assets/diagnosis-poster-promo.css?v=3">
   <link rel="stylesheet" href="/shared/no-scrollbar.css">
+<link rel="stylesheet" href="/16stan/toy.css">
+  <link rel="stylesheet" href="/16stan/key-studio.css">
+  <link rel="stylesheet" href="/shared/result-studio.css">
+  <script defer src="/16stan/toy-engine.js"></script>
+  <script defer src="/shared/result-studio.js"></script>
 </head>
 <body>
 
@@ -3793,7 +3798,7 @@ gateSubmitButton.onclick = async () => {
                 <img src="${getImagePath(res.code, isFemale)}" alt="${char.name}" onerror="this.style.display='none'; this.parentElement.querySelector('span').style.display='block';">
                 <span style="display:none;">ここにキャラクター画像が入ります</span> 
              </div>
-            <div id="line-ai-mobby-cta" style="margin-bottom:20px" data-line-ai-mobby-cta data-diagnosis="${encodeURIComponent(JSON.stringify(lineAiDiagnosisPayload))}"></div>
+            <div id="line-ai-mobby-cta" data-card="${encodeURIComponent(JSON.stringify({number:Object.keys(isFemale?CHARACTERS_FEMALE:CHARACTERS).indexOf(res.code)+1,line:char.summary||char.catch,footer:char.strength,badge:'学校タイプ',male:!isFemale,axes:Object.values(res.axes).map(a=>({key:a.key,left:a.left,right:a.right,leftPct:res.leftPct[a.key],rightPct:100-res.leftPct[a.key]}))}))}" style="margin-bottom:20px" data-line-ai-mobby-cta data-diagnosis="${encodeURIComponent(JSON.stringify(lineAiDiagnosisPayload))}"></div>
              
              <div style="display:inline-block; background:#f0f0f5; padding:6px 16px; border-radius:20px; font-size:12px; font-family:monospace; color:#86868b;">
                TYPE: ${res.code}

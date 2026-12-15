@@ -744,7 +744,7 @@ const _='data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg" width="800
           </div>
         </div>
       </article>
-      <div id="line-ai-mobby-cta" data-line-ai-mobby-cta data-diagnosis="${encodeURIComponent(JSON.stringify({source:"16renai",sourceLabel:"恋愛モビー診断",resultId:t.resultCode,resultName:o.typeName,resultSummary:o.shortCopy||"",traits:[...r.tendency,...r.needs].filter(Boolean).slice(0,8),detailSections:[{title:"恋の傾向",body:r.tendency.join(" / ")},{title:"満たされること",body:r.needs.join(" / ")}].filter(e=>e.body),pagePath:"/16renai/",createdAt:new Date().toISOString()}))}"></div>
+      <div id="line-ai-mobby-cta" data-card="${encodeURIComponent(JSON.stringify({number:Object.keys(c).indexOf(t.resultCode)+1,line:o.shortCopy,footer:r.match,badge:'恋愛タイプ',axes:oe(t.axisScores).map(a=>({key:a.axis,left:a.leftLabel,right:a.rightLabel,leftPct:a.leftRatio,rightPct:a.rightRatio}))}))}" data-line-ai-mobby-cta data-diagnosis="${encodeURIComponent(JSON.stringify({source:"16renai",sourceLabel:"恋愛モビー診断",resultId:t.resultCode,resultName:o.typeName,resultSummary:o.shortCopy||"",traits:[...r.tendency,...r.needs].filter(Boolean).slice(0,8),detailSections:[{title:"恋の傾向",body:r.tendency.join(" / ")},{title:"満たされること",body:r.needs.join(" / ")}].filter(e=>e.body),pagePath:"/16renai/",createdAt:new Date().toISOString()}))}"></div>
       ${i?`
         <section class="love-share-card-inline" aria-label="共有カード">
           <img src="${i}" alt="${o.typeName} share card" loading="lazy" decoding="async" fetchpriority="low" />

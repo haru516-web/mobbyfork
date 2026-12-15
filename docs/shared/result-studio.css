@@ -1,0 +1,39 @@
+
+[data-card] {clear:both; margin:0 auto 16px; width:100%}
+.result-hero .char-image-placeholder[hidden],.love-result-hero__media[hidden],.love-keyholder-card[hidden], [hidden]:has(> #resultProductPanelAcrylic){display:none!important}
+.love-result-hero:has(.toy-card){padding:12px;gap:10px}
+.toy-card,.toy-save-overlay,.tc-actions,#keyStudio,#ksCheckout {--font-main:inherit;--text-sub:#725368;text-align:center;min-width:0}
+.tc-tools button,.tc-actions button,.toy-save-overlay button {width:auto;min-width:0;margin:0;cursor:pointer}
+.tc-tools + .tc-status,.ks-shortcut {background:#fff6fc;color:#753568;border-radius:16px;padding:5px 9px;display:inline-flex}
+.tc-actions .tc-save,.toy-save-overlay .toy-send {background:linear-gradient(135deg,#ce387d,#7642b9);color:white;border:0}
+.tc-actions .tc-x {white-space:nowrap;text-decoration:none}
+.toy-card button.tc-interactive {max-width:none;max-height:none;padding:0;margin:0;border:none}
+.toy-card .tc-face canvas {max-width:none}
+.toy-save-overlay {z-index:99999;color:#452547}
+.toy-save-overlay .toy-formats button {font-size:12px}
+#keyStudio button,#ksCheckout button {width:auto;margin:0}
+#keyStudio .ks-touch {width:100%}
+#keyStudio .ks-buy,#ksCheckout .ks-buy {width:100%}
+#ksCheckout .ks-photos img {cursor:zoom-in}
+#ksCheckout .ks-photos:has(.expanded) {grid-template-columns:1fr}
+#ksCheckout .ks-photos:has(.expanded) figure:not(.expanded){display:none}
+#ksCheckout .ks-photos .expanded img {cursor:zoom-out;max-height:42vh}
+@media(max-width:420px){.tc-actions .tc-save,.tc-actions .tc-x{font-size:12px;padding:10px 5px;min-width:0}}
+
+[data-card] .line-ai-mobby-cta {margin:0 auto;padding:12px;background:linear-gradient(#ebfff4,#fff)}
+[data-card] .line-ai-mobby-cta__headline {font-size:18px;margin:0 0 4px}
+[data-card] .line-ai-mobby-cta__copy {margin:0 0 8px;font-size:13px}
+[data-card] + .tc-tools {margin:8px auto 0;flex-wrap:wrap}
+[data-card] + .tc-tools button {width:auto;margin:0}
+.tc-tools + .tc-status {margin:6px auto 12px;display:block;width:fit-content;max-width:100%;text-align:center}
+.tc-actions {width:100%;justify-self:center}
+.tc-actions + .ks-shortcut {margin:10px auto;justify-self:center}
+.love-diagnosis--result:has([data-card]) {row-gap:10px}
+.love-result-hero:has(.toy-card) .toy-card {margin-bottom:0}
+.toy-card .tc-pack {width:min(72vw,294px,98%,max(220px,34svh))}
+
+.tc-tools button {color:#64366d;background:#fff7ff;border:1px solid #dabada;border-radius:22px}
+.tc-tools button svg {vertical-align:middle}
+.tc-actions .tc-save svg {flex:none}
+.toy-save-overlay .toy-formats button:not([aria-pressed=true]) {color:#5f4460;background:white}
+.result-hero:has(.toy-card) .tc-status {color:#652b58}
