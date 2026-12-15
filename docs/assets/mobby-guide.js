@@ -465,7 +465,6 @@
     [/\/16night\//, '夜の才能を、40問で照らします。'],
     [/\/16stan\//, 'あなたの沼り方を、推し活タイプとして診断します。'],
     [/\/16ml\//, '今の恋に合う一曲を、モビーと探します。'],
-    [/\/compositing(?:\.html|\/)/, '写真を選んで、TikTokに載せたくなる一枚を作れます。'],
     [/\/gacha\//, 'モビーのシールを引いて、コレクションを増やせます。'],
     [/\/ehon\//, 'モビーたちの物語を、1ページずつ楽しめます。'],
     [/\/mobby-custom\//, '世界に一体だけのモビーを作れます。'],
@@ -479,7 +478,7 @@
   const homeDescriptions = [
     ['.hero-carousel-shell', 'ほっぺを引っ張ると、モビーが反応します。'],
     ['.home-manga-feature', 'モビーの4コマ漫画を、1話ずつ読めます。'],
-    ['.home-main-actions', '診断やポスター作りなど、次の遊びを選べます。'],
+    ['.home-main-actions', '診断や図鑑など、次の遊びを選べます。'],
     ['.popup-buttons-bar', '隠しメニューから、まだまだ遊べます。']
   ];
 
@@ -700,12 +699,6 @@
     // such as 「×」を見ています, which is not useful Japanese.
     const heading = dialog.querySelector('h1, h2, h3, [data-dialog-title]');
     const label = heading?.textContent?.trim() || dialog.getAttribute('aria-label') || '詳しい内容';
-    if (/\/compositing(?:\.html|\/)/.test(window.location.pathname.toLowerCase())) {
-      return {
-        key: `dialog:poster:${label}`,
-        text: 'テンプレートを選ぶと、画像を仕上げられます。TikTok向けの次の一枚もここから作れます。'
-      };
-    }
     return { key: `dialog:${label}`, text: `「${label}」を見ています。迷ったら、直感で選んでみてください。` };
   };
 

@@ -44,7 +44,6 @@
       </div>
       <div class="mobby-followup__actions">
         <a class="mobby-followup__action" href="${pageUrl("manga-flow.html")}">4コマ漫画を見てみる</a>
-        <a class="mobby-followup__action mobby-followup__action--secondary" href="${pageUrl("compositing.html")}">ポスターを作ってみる</a>
       </div>`;
     app.appendChild(card);
   }

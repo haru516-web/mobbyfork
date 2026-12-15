@@ -1839,9 +1839,6 @@
                 <section class="panel" style="margin-top:20px;text-align:center;" aria-label="もっとモビーを楽しむ">
                     <p class="kicker" style="margin-bottom:8px;">✨ もっとモビーを楽しむ</p>
                     <div style="display:flex;flex-wrap:wrap;justify-content:center;gap:10px;">
-                        <a href="https://www.mobby.online/compositing.html" style="padding:10px 16px;border-radius:999px;border:1px solid var(--line);background:var(--surface2);color:var(--text-main);font-size:13px;font-weight:600;text-decoration:none;">
-                            🖼️ モビーとポスターを作る
-                        </a>
                         <a href="https://www.mobby.online/" style="padding:10px 16px;border-radius:999px;border:1px solid var(--line);background:var(--surface2);color:var(--text-main);font-size:13px;font-weight:600;text-decoration:none;">
                             🏠 他の診断・モビー一覧を見る
                         </a>

@@ -48,7 +48,6 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Yomogi&display=swap" rel="stylesheet">
-  <link href="compositing/compositing.css" rel="stylesheet">
 
   <!-- 構造化データ -->
   <script type="application/ld+json">
@@ -3146,9 +3145,6 @@
         transform: translate(204px, -34px) scale(1.02) !important;
       }
 
-      .gift-fan-menu.is-open .gift-fan-action[data-fan-item="compositing"] {
-        transform: translate(68px, -34px) scale(1.02) !important;
-      }
     }
 
     .gacha-btn-wrap {
@@ -3417,9 +3413,6 @@
       transition-delay: 0.15s;
     }
 
-    .gift-fan-action[data-fan-item="compositing"] {
-      transition-delay: 0.05s;
-    }
 
     .gift-fan-menu.is-open .gift-fan-action[data-fan-item="price"] {
       transform: translate(0, -56px) scale(1.04);
@@ -3441,9 +3434,6 @@
       transform: translate(204px, -56px) scale(1.04);
     }
 
-    .gift-fan-menu.is-open .gift-fan-action[data-fan-item="compositing"] {
-      transform: translate(68px, -56px) scale(1.04);
-    }
 
     .gift-fan-menu.is-diagnosis-open .gift-fan-action[data-fan-item="price"] {
       background: linear-gradient(145deg, #f2e3cc 0%, #dcc1a1 100%) !important;
@@ -4467,9 +4457,6 @@
         transform: translate(174px, -48px) scale(1.02);
       }
 
-      .gift-fan-menu.is-open .gift-fan-action[data-fan-item="compositing"] {
-        transform: translate(58px, -48px) scale(1.02);
-      }
 
       .gift-fan-diagnosis-action {
         width: 66px;
@@ -4524,9 +4511,6 @@
           transform: translate(156px, 2px) scale(1.02);
         }
 
-        .gift-fan-menu.is-open .gift-fan-action[data-fan-item="compositing"] {
-          transform: translate(52px, 2px) scale(1.02);
-        }
 
         .gift-fan-menu.is-diagnosis-open .gift-fan-diagnosis-action[data-diagnosis-item="school"] {
           transform: translate(0, 2px) scale(0.96);
@@ -4776,9 +4760,6 @@
         transform: translate(174px, -30px) scale(1.02);
       }
 
-      .gift-fan-menu.is-open .gift-fan-action[data-fan-item="compositing"] {
-        transform: translate(58px, -30px) scale(1.02);
-      }
     }
 
     @media (min-width: 520px) and (max-width: 699px) {
@@ -4816,9 +4797,6 @@
         transform: translate(174px, -24px) scale(1);
       }
 
-      .gift-fan-menu.is-open .gift-fan-action[data-fan-item="compositing"] {
-        transform: translate(58px, -24px) scale(1);
-      }
     }
 
     @media (min-width: 1024px) {
@@ -5380,13 +5358,6 @@
       opacity: 0.74;
     }
 
-    .affiliate-disclosure {
-      max-width: min(620px, calc(100vw - 32px));
-      text-align: center;
-      font-size: 0.72rem;
-      line-height: 1.7;
-      opacity: 0.76;
-    }
 
     .copyright {
       margin-top: 2px;
@@ -5404,11 +5375,6 @@
         padding: 3px 6px;
       }
 
-      .affiliate-disclosure {
-        max-width: min(340px, calc(100vw - 24px));
-        font-size: 0.66rem;
-        line-height: 1.6;
-      }
     }
 
     /* ===== Retro Camera (Overlay内) ===== */
@@ -5743,7 +5709,6 @@
     }
 
     .gift-fan-action[data-fan-item="price"] { order: 1; }
-    .gift-fan-action[data-fan-item="compositing"] { order: 2; }
     .gift-fan-action[data-fan-item="encyclopedia"] { order: 3; }
     .gift-fan-action[data-fan-item="vote"] { order: 4; }
     .gift-fan-action[data-fan-item="faq"] { order: 5; }
@@ -6176,7 +6141,6 @@
       z-index: 3;
     }
 
-    #openCompositingPopup .gift-fan-new-badge,
     #openVotePopup .gift-fan-new-badge {
       display: none !important;
     }
@@ -6559,15 +6523,6 @@
       box-shadow: none !important;
     }
 
-    .gift-fan-menu .gift-fan-action[data-fan-item="compositing"] {
-      border-color: rgba(255, 116, 174, 0.5) !important;
-      background:
-        linear-gradient(135deg, rgba(255, 210, 230, 0.72), rgba(255, 130, 184, 0.32)) !important;
-      color: #8a2555 !important;
-      box-shadow:
-        inset 0 1px rgba(255, 255, 255, 0.82),
-        0 12px 26px rgba(255, 117, 178, 0.2) !important;
-    }
 
     .gift-fan-menu .gift-fan-action[data-fan-item="encyclopedia"] {
       border-color: rgba(80, 154, 255, 0.5) !important;
@@ -6609,7 +6564,6 @@
         0 12px 26px rgba(73, 184, 124, 0.18) !important;
     }
 
-    .gift-fan-menu .gift-fan-action[data-fan-item="compositing"] .footer-btn-icon,
     .gift-fan-menu .gift-fan-action[data-fan-item="encyclopedia"] .footer-btn-icon,
     .gift-fan-menu .gift-fan-action[data-fan-item="vote"] .footer-btn-icon,
     .gift-fan-menu .gift-fan-action[data-fan-item="faq"] .footer-btn-icon,
@@ -7394,7 +7348,6 @@
       z-index: 3;
     }
 
-    #openCompositingPopup .gift-fan-new-badge,
     #openVotePopup .gift-fan-new-badge {
       display: none !important;
     }
@@ -7834,15 +7787,6 @@
       box-shadow: none !important;
     }
 
-    .gift-fan-menu .gift-fan-action[data-fan-item="compositing"] {
-      border-color: rgba(255, 116, 174, 0.5) !important;
-      background:
-        linear-gradient(135deg, rgba(255, 210, 230, 0.72), rgba(255, 130, 184, 0.32)) !important;
-      color: #8a2555 !important;
-      box-shadow:
-        inset 0 1px rgba(255, 255, 255, 0.82),
-        0 12px 26px rgba(255, 117, 178, 0.2) !important;
-    }
 
     .gift-fan-menu .gift-fan-action[data-fan-item="encyclopedia"] {
       border-color: rgba(80, 154, 255, 0.5) !important;
@@ -7884,7 +7828,6 @@
         0 12px 26px rgba(73, 184, 124, 0.18) !important;
     }
 
-    .gift-fan-menu .gift-fan-action[data-fan-item="compositing"] .footer-btn-icon,
     .gift-fan-menu .gift-fan-action[data-fan-item="encyclopedia"] .footer-btn-icon,
     .gift-fan-menu .gift-fan-action[data-fan-item="vote"] .footer-btn-icon,
     .gift-fan-menu .gift-fan-action[data-fan-item="faq"] .footer-btn-icon,
@@ -8510,12 +8453,10 @@
       transform: rotate(45deg);
     }
 
-    .gift-fan-action[data-fan-item="compositing"] .footer-action-preview,
     .gift-fan-action[data-fan-item="encyclopedia"] .footer-action-preview {
       left: 0;
     }
 
-    .gift-fan-action[data-fan-item="compositing"] .footer-action-preview::after,
     .gift-fan-action[data-fan-item="encyclopedia"] .footer-action-preview::after {
       left: 22px;
     }
@@ -8557,14 +8498,6 @@
       text-align: left;
     }
 
-    .footer-action-preview-poster {
-      width: 100%;
-      height: 104px;
-      display: block;
-      object-fit: cover;
-      object-position: center;
-      border-radius: 12px;
-    }
 
     .footer-preview-type-grid {
       display: grid;
@@ -8830,26 +8763,8 @@
       background: #faf1e2 !important;
     }
 
-    .footer-compositing-slide,
-    .popup-buttons-bar .footer-feature-column-row .footer-compositing-slide {
-      display: block !important;
-      min-height: 165px;
-      background: #faf1e2 !important;
-    }
 
-    .footer-compositing-slide::after {
-      display: none !important;
-    }
 
-    .footer-compositing-slide img {
-      width: 100%;
-      height: 100%;
-      min-height: 165px;
-      display: block;
-      object-fit: cover;
-      object-position: center;
-      -webkit-user-drag: none;
-    }
 
     .footer-gacha-slide::after {
       display: none !important;
@@ -9326,9 +9241,6 @@
         min-height: 132px;
       }
 
-      .footer-compositing-slide,
-      .popup-buttons-bar .footer-feature-column-row .footer-compositing-slide,
-      .footer-compositing-slide img,
       .footer-gacha-ticket,
       .footer-ehon-slide,
       .popup-buttons-bar .footer-feature-column-row .footer-ehon-slide,
@@ -10539,86 +10451,6 @@
       </div>
     </div>
 
-    <div id="compositingPopup" class="popup-overlay" aria-hidden="true">
-      <div class="popup-content" style="max-width:1100px;">
-        <button class="popup-close" id="closeCompositingPopup" aria-label="閉じる">×</button>
-        <div class="compositing-shell">
-          <div id="compositingLoadingOverlay" class="compositing-loading-overlay" hidden>
-            <div class="compositing-loading-spinner" aria-hidden="true"></div>
-            <p class="compositing-loading-text">画像を処理しています...</p>
-          </div>
-          <div id="compositingSplash" class="compositing-splash" hidden role="dialog" aria-modal="true" aria-label="ポスター作成のはじめ方">
-            <div class="compositing-splash__backdrop" aria-hidden="true"></div>
-            <div class="compositing-splash__card">
-              <span class="compositing-splash__spark compositing-splash__spark--left" aria-hidden="true">✦</span>
-              <span class="compositing-splash__spark compositing-splash__spark--left-small" aria-hidden="true">✦</span>
-              <span class="compositing-splash__spark compositing-splash__spark--right" aria-hidden="true">♥</span>
-              <span class="compositing-splash__spark compositing-splash__spark--right-small" aria-hidden="true">✦</span>
-              <span class="compositing-splash__accent compositing-splash__accent--left" aria-hidden="true"></span>
-              <span class="compositing-splash__accent compositing-splash__accent--right" aria-hidden="true"></span>
-              <span class="compositing-splash__heartline" aria-hidden="true"></span>
-              <div id="compositingSplashContent" class="compositing-splash__content"></div>
-              <div class="compositing-splash__count" id="compositingSplashCount">1 / 4</div>
-              <div class="compositing-splash__dots" id="compositingSplashDots" aria-hidden="true"></div>
-              <button id="compositingSplashNext" class="compositing-splash__next" type="button">次へ</button>
-              <button id="compositingSplashSkip" class="compositing-splash__skip" type="button">スキップ</button>
-            </div>
-          </div>
-          <div class="compositing-head">
-            <h2>ポスター作成</h2>
-            <p id="compositingLead">背景を抜くかそのまま使うかを選んで、テンプレに配置できます。外部サイトで背景透過した画像を使用するときれいな画像が完成します。</p>
-          </div>
-          <div class="compositing-layout">
-            <div class="compositing-stage-card">
-              <div class="compositing-stage-wrap">
-                <canvas id="compositingCanvas" class="compositing-canvas" width="1080" height="1080" aria-label="ポスター作成プレビュー"></canvas>
-              </div>
-            </div>
-            <div class="compositing-controls-card">
-              <div class="compositing-section is-open" data-compositing-section="template">
-                <button type="button" class="compositing-toggle" data-compositing-toggle="template" aria-expanded="true">
-                  <span>テンプレート</span>
-                </button>
-                <div class="compositing-section-body" data-compositing-body="template">
-                  <div id="compositingTemplateGrid" class="compositing-template-grid"></div>
-                  <button id="compositingTemplateConfirmButton" class="btn btn-primary compositing-confirm-btn" type="button">このテンプレートで決定する</button>
-                </div>
-              </div>
-              <div class="compositing-section" data-compositing-section="upload" hidden>
-                <div class="compositing-section-body" data-compositing-body="upload" hidden>
-                  <button id="compositingBackButton" class="compositing-back-btn" type="button" aria-label="テンプレート選択に戻る">← テンプレートに戻る</button>
-                  <div id="compositingUploadBlock" class="compositing-upload">
-                    <input id="compositingFileInput" type="file" accept="image/*">
-                    <div class="compositing-upload-actions">
-                      <button id="compositingUploadButton" class="btn btn-primary compositing-upload-btn" type="button">背景を抜いて使う</button>
-                      <button id="compositingUploadOriginalButton" class="btn btn-secondary compositing-upload-btn compositing-upload-btn-secondary" type="button">画像をそのまま使う</button>
-                    </div>
-                  </div>
-                </div>
-              </div>
-              <div id="compositingScaleBlock" hidden>
-                <p class="compositing-label">人物サイズ</p>
-                <input id="compositingScale" class="compositing-range" type="range" min="20" max="80" value="30">
-              </div>
-              <div id="compositingRotationBlock" hidden>
-                <p class="compositing-label">角度調整</p>
-                <input id="compositingRotation" class="compositing-range" type="range" min="-180" max="180" value="0">
-              </div>
-              <div class="compositing-section" data-compositing-section="subtitle" hidden>
-                <div class="compositing-section-body" data-compositing-body="subtitle" hidden>
-                  <div class="compositing-copy">
-                    <input id="compositingSubtitle" class="compositing-text-input" type="text" maxlength="28" placeholder="サブタイトルを入力">
-                  </div>
-                </div>
-              </div>
-              <div id="compositingActions" class="compositing-actions" hidden>
-                <button id="compositingDownloadButton" class="btn btn-secondary compositing-download-btn" type="button">画像を保存</button>
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
-    </div>
 
     <!-- FAQ ポップアップ -->
     <div id="faqPopup" class="popup-overlay" aria-hidden="true">
@@ -10788,7 +10620,6 @@
         <div class="popup-buttons">
             <div class="gift-fan-menu is-open" id="giftFanMenu">
             <div class="gift-fan-actions" aria-hidden="false">
-              <a class="btn btn-secondary action-box-btn gift-fan-action has-new-badge" id="openCompositingPopup" data-fan-item="compositing" href="compositing.html"><span class="footer-btn-icon" data-icon="image" aria-hidden="true"></span><span>ポスター<br>作成</span><span class="gift-fan-new-badge" aria-hidden="true"><span class="badge-n">N</span><span class="badge-e">E</span><span class="badge-w">W</span><span class="badge-mark">!</span></span></a>
               <button class="btn btn-secondary action-box-btn gift-fan-action" id="openEncyclopediaPopup" data-fan-item="encyclopedia"><span class="footer-btn-icon" data-icon="book" aria-hidden="true"></span><span>図鑑</span></button>
               <button class="btn btn-secondary action-box-btn gift-fan-action has-new-badge" id="openNyakkorePopup" data-fan-item="vote"><span class="footer-btn-icon" data-icon="paw" aria-hidden="true"></span><span>スマホアプリ</span><span class="gift-fan-new-badge" aria-hidden="true"><span class="badge-n">N</span><span class="badge-e">E</span><span class="badge-w">W</span><span class="badge-mark">!</span></span></button>
               <button class="btn btn-secondary action-box-btn gift-fan-action" id="openFaqPopup" data-fan-item="faq"><span class="footer-btn-icon" data-icon="mail" aria-hidden="true"></span><span>お問い合わせ</span></button>
@@ -10812,7 +10643,6 @@
         <span aria-hidden="true">|</span>
         <a href="/company">運営者情報</a>
       </div>
-      <div class="affiliate-disclosure">このサイトはアフィリエイト広告（Amazonアソシエイトを含む）を掲載しています。</div>
       <div class="copyright">© Mobby All Rights Reserved.</div>
     </div>
   </div>
@@ -13870,7 +13700,6 @@
     const VOTE_SESSION_STORAGE_KEY = 'mobby_vote_session_id_v1';
     let voteSupabase = null;
     let voteSupabasePromise = null;
-    let compositingInitPromise = null;
     const VOTE_CANDIDATES = [
       { id: 'fact-yellow', name: 'もびりん', image: 'carousel/after/mobby_fact_man_toka.webp' },
       { id: 'gal', name: 'もびち', image: 'carousel/after/mobby_gal_toka.webp' },
@@ -13920,26 +13749,6 @@
       return voteSupabasePromise;
     }
 
-    async function ensureCompositingTool() {
-      if (typeof window.initCompositingTool === 'function') {
-        window.initCompositingTool();
-        return;
-      }
-      if (!compositingInitPromise) {
-        compositingInitPromise = loadScriptOnce('compositing/compositing.js')
-          .then(() => {
-            if (typeof window.initCompositingTool !== 'function') {
-              throw new Error('Compositing tool is not available.');
-            }
-            window.initCompositingTool();
-          })
-          .catch((error) => {
-            compositingInitPromise = null;
-            throw error;
-          });
-      }
-      return compositingInitPromise;
-    }
 
     function updateGiftFanActionCenter() {
       if (!giftFanMenu) return;
@@ -14586,9 +14395,6 @@
       openPopup('votePopup');
       await syncVoteState();
     });
-    document.getElementById('openCompositingPopup')?.addEventListener('click', (e) => {
-      e.stopPropagation();
-    });
     document.getElementById('goMobbyDiagnosis')?.addEventListener('click', () => openPopup('diagnosisPopup'));
     const diagnosisLauncher = document.getElementById('openPricePopup');
     if (diagnosisLauncher && diagnosisLauncher.children.length === 0) diagnosisLauncher.textContent = '診断';
@@ -14608,7 +14414,6 @@
     document.getElementById('closeDiagnosisPopup')?.addEventListener('click', () => closePopup('diagnosisPopup'));
     document.getElementById('closeCollabRequestPopup')?.addEventListener('click', () => closePopup('collabRequestPopup'));
     document.getElementById('closeVotePopup')?.addEventListener('click', () => closePopup('votePopup'));
-    document.getElementById('closeCompositingPopup')?.addEventListener('click', () => closePopup('compositingPopup'));
 
     /* Overlay click to close */
     document.getElementById('messagePopup')?.addEventListener('click', (e) => {
@@ -14638,9 +14443,6 @@
     document.getElementById('votePopup')?.addEventListener('click', (e) => {
       if (e.target.id === 'votePopup') closePopup('votePopup');
     });
-    document.getElementById('compositingPopup')?.addEventListener('click', (e) => {
-      if (e.target.id === 'compositingPopup') closePopup('compositingPopup');
-    });
 
     /* ESC */
     window.addEventListener('keydown', (e) => {
@@ -14654,7 +14456,6 @@
         if (document.getElementById('diagnosisPopup')?.classList.contains('is-open')) closePopup('diagnosisPopup');
         if (document.getElementById('collabRequestPopup')?.classList.contains('is-open')) closePopup('collabRequestPopup');
         if (document.getElementById('votePopup')?.classList.contains('is-open')) closePopup('votePopup');
-        if (document.getElementById('compositingPopup')?.classList.contains('is-open')) closePopup('compositingPopup');
       }
     });
 
